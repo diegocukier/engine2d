@@ -1,19 +1,23 @@
 #include <iostream>
 
-int main() {
-
-    double gravity = -9.81;
-    double dt = 0.0001;
+const double gravity = -9.81;
+void track_position(double total_time, double dt)
+{
     double position = 0;
     double velocity = 0;
-    double total_time = 2;
-    for (int count = 0; count < total_time/dt; count ++) {
+    for (int count_p = 0; count_p < total_time / dt; count_p++)
+    {
         velocity += gravity * dt;
-        position += velocity * dt;        
+        position += velocity * dt;
     }
-
-    std::cout << "Velocity: " << velocity << "m/s\n";
-    std::cout << "Position: " << position << "m\n";
-
+    double error = position - 0.5 * gravity * total_time * total_time;
+    ;
+    std::cout << "Position: " << position << "m ; " << "Error: " << error << "m\n";
+}
+int main()
+{
+    track_position(2, 0.1);
+    track_position(2, 0.01);
+    track_position(2, 0.001);
     return 0;
 }
