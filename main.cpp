@@ -2,10 +2,18 @@
 
 int main() {
 
-    double gravity = 9.81;
-    double time = 2;
-    double distance =  1.0/2 * gravity * time * time;
-    std::cout << "Distance: " << distance << "m\n";
+    double gravity = -9.81;
+    double dt = 0.0001;
+    double position = 0;
+    double velocity = 0;
+    double total_time = 2;
+    for (int count = 0; count < total_time/dt; count ++) {
+        velocity += gravity * dt;
+        position += velocity * dt;        
+    }
+
+    std::cout << "Velocity: " << velocity << "m/s\n";
+    std::cout << "Position: " << position << "m\n";
 
     return 0;
 }
