@@ -1,4 +1,5 @@
 #include <iostream>
+#include <cmath>
 
 struct Vec2 
 {
@@ -26,6 +27,23 @@ Vec2 scale(double factor, Vec2 vector){
     scaled_vector.y = factor * vector.y;
     return scaled_vector;
 }
+
+double dot_product(Vec2 first_vector, Vec2 second_vector){
+    double result = first_vector.x * second_vector.x + first_vector.y * second_vector.y;
+    return result;
+}
+
+double length(Vec2 first_vector){
+    double result = std::sqrt(dot_product(first_vector,first_vector));
+    return result;
+}
+
+double distance(Vec2 first_vector, Vec2 second_vector){
+    Vec2 difference = subtract(first_vector,second_vector);
+    double result = length(difference);
+    return result;
+}
+
 
 const double gravity = -9.81;
 double track_position(double total_time, double dt)
@@ -58,10 +76,13 @@ int main()
     Vec2 sum_vector = add(first_vector,second_vector);
     Vec2 subtract_vector = subtract(first_vector,second_vector);
     Vec2 scaled_vector = scale(3.2, first_vector);
+    
     std::cout << "Position: (" << sum_vector.x  << "," << sum_vector.y << ")\n";
     std::cout << "Position: (" << subtract_vector.x  << "," << subtract_vector.y << ")\n";
     std::cout << "Position: (" << scaled_vector.x  << "," << scaled_vector.y << ")\n";
-
+    std::cout << dot_product(first_vector,second_vector) << "\n";
+    std::cout << length(second_vector) << "\n";
+    std::cout << distance(first_vector,second_vector) << "\n";
 
     show_simulation(2,0.1);
     show_simulation(2,0.01);
