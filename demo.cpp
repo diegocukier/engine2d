@@ -1,10 +1,10 @@
 #include "raylib.h"
 #include "Vec2.h"
 #include <vector>
+#include <cmath>
 const double pi = 3.14159265358979;
 const double density = 1;
 const Vec2 gravity = {0, -500};
-
 int fps = 60;
 double dt = 1.0 / fps;
 int window_width = 800;
@@ -40,6 +40,20 @@ void draw_box(Box box)
     Vector2 correction = {rectangle.width / 2, rectangle.height / 2};
     float angle_raylib = -box.angle * 180 / pi;
     DrawRectanglePro(rectangle, correction, angle_raylib, RED);
+}
+
+std::vector<Vec2> find_vertex(Box box)
+{
+    Vec2 right = {std::cos(box.angle),std::sin(box.angle)};
+    Vec2 up = {-std::sin(box.angle), std::cos(box.angle)};
+    double half_width = box.width/2;
+    double half_height = box.height/2;
+    std::vector<Vec2> vertex_list = {};
+    vertex_list.push_back(box.position + half_width * right + half_height * up);
+    vertex_list.push_back(box.position + half_width * right - half_height * up);
+    vertex_list.push_back(box.position - half_width * right - half_height * up);
+    vertex_list.push_back(box.position - half_width * right + half_height * up);
+    return vertex_list;
 }
 
 void collide_with_floor(Circle &circle, double floor, double restitution)
