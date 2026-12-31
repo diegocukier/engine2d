@@ -69,6 +69,12 @@ double moment_of_inertia(Box box)
 }
 
 // Circles
+void move_shape(Circle &circle)
+{
+    circle.velocity = circle.velocity + gravity * dt;
+    circle.position = circle.position + circle.velocity * dt;
+}
+
 bool is_touching(Circle circle_1, Circle circle_2)
 {
     double radius_sum = circle_1.radius + circle_2.radius;
@@ -105,6 +111,17 @@ double impulse(Circle circle_1, Circle circle_2)
     return j;
 }
 
+double impulse(Circle circle, Vec2 normal)
+{
+    double j = -(1 + restitution) * dot_product(circle.velocity, normal) * mass(circle);
+    return j;
+}
+
+void apply_impulse(Circle &circle, Vec2 direction, double j)
+{
+    circle.velocity = circle.velocity + (j / mass(circle)) * direction;
+}
+
 double penetration_depth(Circle circle_1, Circle circle_2)
 {
     return circle_1.radius + circle_2.radius - distance(circle_1.position, circle_2.position);
@@ -126,44 +143,28 @@ void collide_circles(Circle &circle_1, Circle &circle_2)
     }
 
     double j = impulse(circle_1, circle_2);
-    circle_1.velocity = circle_1.velocity - (j * inverse_mass_1) * normal;
-    circle_2.velocity = circle_2.velocity + (j * inverse_mass_2) * normal;
+    apply_impulse(circle_1, normal, -j);
+    apply_impulse(circle_2, normal, j);
 }
 
-void collide_with_floor(Circle &circle, double ground)
+void collide_with_surface(Circle &circle, Surface surface)
 {
-    if (circle.position.y <= ground + circle.radius)
+    Vec2 deepest_point = circle.position - circle.radius * surface.normal;
+    double depth = dot_product((surface.point - deepest_point), surface.normal);
+    if (depth > 0)
     {
-        if (circle.velocity.y < 0)
+        double normal_velocity = dot_product(circle.velocity, surface.normal);
+        if (normal_velocity < 0)
         {
-            circle.velocity.y = -restitution * circle.velocity.y;
+            double j = impulse(circle, surface.normal);
+            apply_impulse(circle, surface.normal, j);
         }
-        circle.position.y = ground + circle.radius;
-    }
-}
-
-void collide_with_walls(Circle &circle, double r_wall, double l_wall)
-{
-    if (circle.position.x >= r_wall - circle.radius)
-    {
-        if (circle.velocity.x > 0)
-        {
-            circle.velocity.x = -restitution * circle.velocity.x;
-        }
-        circle.position.x = r_wall - circle.radius;
-    }
-    if (circle.position.x <= l_wall + circle.radius)
-    {
-        if (circle.velocity.x < 0)
-        {
-            circle.velocity.x = -restitution * circle.velocity.x;
-        }
-        circle.position.x = l_wall + circle.radius;
+        circle.position = circle.position + depth * surface.normal;
     }
 }
 
 // Boxes
-void box_movement(Box &box)
+void move_shape(Box &box)
 {
     box.velocity = box.velocity + gravity * dt;
     box.position = box.position + box.velocity * dt;
@@ -223,6 +224,7 @@ void collide_with_surface(Box &box, Surface surface)
     Vec2 tangent = tangent_vector(surface.normal);
     double max_depth = 0;
     Vec2 deepest_vertex = {};
+
     for (Vec2 vertex : find_vertex(box))
     {
         double depth = dot_product(surface.point - vertex, surface.normal);
@@ -234,7 +236,8 @@ void collide_with_surface(Box &box, Surface surface)
     }
     if (max_depth > 0)
     {
-        if (dot_product(point_velocity(box, deepest_vertex), surface.normal) < 0)
+        double normal_velocity = dot_product(point_velocity(box, deepest_vertex), surface.normal);
+        if (normal_velocity < 0)
         {
             double j = impulse(box, deepest_vertex, surface.normal, restitution);
             apply_impulse(box, deepest_vertex, surface.normal, j);
@@ -265,7 +268,7 @@ int main()
     Surface right_wall = {{r_wall, 0}, {-1, 0}};
     surfaces.push_back(right_wall);
     Box box_1 = {{100, 600}, {350, 0}, 80, 40, 0, 2};
-    int circle_count = 0;
+    int circle_count = 100;
     int iterations = 10;
 
     InitWindow(window_width, window_height, "Engine 2D");
@@ -286,15 +289,14 @@ int main()
 
     while (WindowShouldClose() == false)
     {
-        box_movement(box_1);
+        move_shape(box_1);
         for (Surface &surface : surfaces)
         {
             collide_with_surface(box_1, surface);
         }
         for (Circle &circle : circles)
         {
-            circle.velocity = circle.velocity + gravity * dt;
-            circle.position = circle.position + circle.velocity * dt;
+            move_shape(circle);
         }
         int collision_counter = 0;
         for (int iteration = 0; iteration < iterations; iteration++)
@@ -313,8 +315,10 @@ int main()
             }
             for (Circle &circle : circles)
             {
-                collide_with_floor(circle, ground);
-                collide_with_walls(circle, r_wall, l_wall);
+                for (Surface surface : surfaces)
+                {
+                    collide_with_surface(circle, surface);
+                }
             }
         }
         BeginDrawing();

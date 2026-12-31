@@ -31,6 +31,7 @@ int main()
     Vec2 vector_1_scaled = factor * vector_1;
     Vec2 vector_1_scaled_reversed = vector_1 * factor;
     double dot_product_1_2 = dot_product(vector_1, vector_2);
+    double cross_product_1_2 = cross_product(vector_1,vector_2);
 
     check("length", vector_1_length , 5);
     check("sum x", vector_summed.x , 4);
@@ -43,5 +44,5 @@ int main()
     check("scale_reversed x", vector_1_scaled_reversed.x , 9);
     check("scale_reversed y", vector_1_scaled_reversed.y , 12);
     check("dot product", dot_product_1_2 , 11);
-
+    check("cross product", cross_product_1_2, 2);
 }
