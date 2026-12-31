@@ -12,7 +12,19 @@ Vec2 add(Vec2 first_vector, Vec2 second_vector){
     sum_vector.x = first_vector.x + second_vector.x;
     sum_vector.y = first_vector.y + second_vector.y;
     return sum_vector;
+}
 
+Vec2 subtract(Vec2 first_vector, Vec2 second_vector){
+    Vec2 subtract_vector;
+    subtract_vector.x = first_vector.x - second_vector.x;
+    subtract_vector.y = first_vector.y - second_vector.y;
+    return subtract_vector;
+}
+Vec2 scale(double factor, Vec2 vector){
+    Vec2 scaled_vector;
+    scaled_vector.x = factor * vector.x;
+    scaled_vector.y = factor * vector.y;
+    return scaled_vector;
 }
 
 const double gravity = -9.81;
@@ -43,8 +55,12 @@ int main()
 {
     Vec2 first_vector{1,2};
     Vec2 second_vector{3,4};
-    Vec2 result_vector = add(first_vector,second_vector);
-    std::cout << "Position: (" << result_vector.x  << "," << result_vector.y << ")\n";
+    Vec2 sum_vector = add(first_vector,second_vector);
+    Vec2 subtract_vector = subtract(first_vector,second_vector);
+    Vec2 scaled_vector = scale(3.2, first_vector);
+    std::cout << "Position: (" << sum_vector.x  << "," << sum_vector.y << ")\n";
+    std::cout << "Position: (" << subtract_vector.x  << "," << subtract_vector.y << ")\n";
+    std::cout << "Position: (" << scaled_vector.x  << "," << scaled_vector.y << ")\n";
 
 
     show_simulation(2,0.1);
