@@ -42,6 +42,25 @@ struct Surface
     Vec2 normal = {};
 };
 
+struct Interval
+{
+    double start = 0;
+    double end = 0;
+};
+
+struct Axes
+{
+    Vec2 right = {};
+    Vec2 up = {};
+};
+
+struct Contact
+{
+    bool touching = false;
+    double depth = 0;
+    Vec2 normal = {};
+};
+
 // Physical properties
 double mass(Circle circle)
 {
@@ -171,18 +190,78 @@ void move_shape(Box &box)
     box.angle = box.angle + box.angular_velocity * dt;
 }
 
-std::vector<Vec2> find_vertex(Box box)
+Axes find_axes(Box box)
 {
     Vec2 right = {std::cos(box.angle), std::sin(box.angle)};
     Vec2 up = {-std::sin(box.angle), std::cos(box.angle)};
+    return {right, up};
+}
+
+std::vector<Vec2> find_vertex(Box box)
+{
+    Axes axes = find_axes(box);
     double half_width = box.width / 2;
     double half_height = box.height / 2;
     std::vector<Vec2> vertex_list = {};
-    vertex_list.push_back(box.position + half_width * right + half_height * up);
-    vertex_list.push_back(box.position + half_width * right - half_height * up);
-    vertex_list.push_back(box.position - half_width * right - half_height * up);
-    vertex_list.push_back(box.position - half_width * right + half_height * up);
+    vertex_list.push_back(box.position + half_width * axes.right + half_height * axes.up);
+    vertex_list.push_back(box.position + half_width * axes.right - half_height * axes.up);
+    vertex_list.push_back(box.position - half_width * axes.right - half_height * axes.up);
+    vertex_list.push_back(box.position - half_width * axes.right + half_height * axes.up);
     return vertex_list;
+}
+
+Interval shadow(Box box, Vec2 axis)
+{
+    std::vector<Vec2> vertex_list = find_vertex(box);
+    double start = dot_product(vertex_list[0], axis);
+    double end = start;
+    for (Vec2 vertex : vertex_list)
+    {
+        double projection = dot_product(vertex, axis);
+        if (projection < start)
+        {
+            start = projection;
+        }
+        if (projection > end)
+        {
+            end = projection;
+        }
+    }
+    return {start, end};
+}
+
+double overlap(Interval interval_1, Interval interval_2)
+{
+    double max_start = std::max(interval_1.start, interval_2.start);
+    double min_end = std::min(interval_1.end, interval_2.end);
+    return min_end - max_start;
+}
+
+Contact find_contact(Box box_1, Box box_2)
+{
+    Axes axes_1 = find_axes(box_1);
+    Axes axes_2 = find_axes(box_2);
+    std::vector<Vec2> axes = {axes_1.right, axes_1.up, axes_2.right, axes_2.up};
+    double min_depth = overlap(shadow(box_1, axes[0]), shadow(box_2, axes[0]));
+    Vec2 contact_axis = axes[0];
+    for (Vec2 axis : axes)
+    {
+        double depth = overlap(shadow(box_1, axis), shadow(box_2, axis));
+        if (depth < 0)
+        {
+            return {};
+        }
+        if (depth < min_depth)
+        {
+            min_depth = depth;
+            contact_axis = axis;
+        }
+    }
+    if (dot_product(contact_axis, box_2.position - box_1.position) < 0)
+    {
+        contact_axis = -1 * contact_axis;
+    }
+    return {true, min_depth, contact_axis};
 }
 
 Vec2 point_velocity(Box box, Vec2 point)
