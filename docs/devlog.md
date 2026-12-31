@@ -1,0 +1,7 @@
+# Session 1
+30/12/2026 13:30
+- Created a basic simulation that calculates the position of an object in free fall, given the total time of the trajectory and a chosen value for dt, using numerical integration (semi-implicit Euler).
+- Split the simulation into three different functions: one to simulate given a dt, one to calculate the exact value, and one to calculate the error and show the results.
+- This session had two main insights. First, as expected, the position error decreases proportionally to dt: for a 2 s fall, it was 0.981 m with dt = 0.1, 0.0981 m with dt = 0.01 and 0.00981 m with dt = 0.001. The trade-off is that a smaller dt uses more computational power, as the for-loop runs more times.
+- Second, with dt = 0.001 the final velocity was higher than expected by exactly gravity * dt, which meant one extra run of the loop. The cause was using a double to control the loop: the floating-point error accumulated at each run, so the loop stopped one step late. To solve it, I started to condition the for-loop on an integer count. This removed the extra step, but not the error of the method itself, which only decreases with a smaller dt.
+- Next session, the main goal will be to transform the simulation from 1D to 2D.
