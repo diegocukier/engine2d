@@ -1,6 +1,6 @@
 #include "raylib.h"
 #include "Vec2.h"
-
+#include <vector>
 
 struct Circle {
     Vec2 position = {};
@@ -33,8 +33,14 @@ void collide_with_walls(Circle&circle, double r_wall, double l_wall, double rest
 
 int main()
 {
+    
+    std::vector<Circle> circles = 
+    {
+    {{400,300},{-300,0},30},
+    {{300,300},{100,100},50},
+    {{0,600},{-90,-90},20},
+    };
 
-    Circle circle_1{{400,300},{-300,0},30};
     Vec2 gravity = {0, -500};
     int fps = 60;
     double dt = 1.0 / fps;
@@ -50,13 +56,17 @@ int main()
     SetTargetFPS(fps);
     while (WindowShouldClose() == false)
     {
-        circle_1.velocity = circle_1.velocity + gravity * dt;
-        circle_1.position = circle_1.position + circle_1.velocity * dt;
-        collide_with_floor(circle_1, floor, restitution);
-        collide_with_walls(circle_1,r_wall,l_wall,restitution);
+        for (Circle&circle : circles){
+            circle.velocity = circle.velocity + gravity * dt;
+            circle.position = circle.position + circle.velocity * dt;
+            collide_with_floor(circle, floor, restitution);
+            collide_with_walls(circle,r_wall,l_wall,restitution);
+        }
         BeginDrawing();
         ClearBackground(RAYWHITE);
-        DrawCircle(circle_1.position.x, window_height - circle_1.position.y, circle_1.radius, BLUE);
+        for (Circle circle : circles){
+                DrawCircle(circle.position.x, window_height - circle.position.y, circle.radius, BLUE);
+        }
         EndDrawing();
     }
 
