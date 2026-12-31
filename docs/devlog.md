@@ -21,6 +21,7 @@
 - One thing that had to be carefully considered is that raylib, the graphics library, uses a different coordinate system: the origin is at the top left, and the y-axis is positive towards the floor. This forced me to adapt part of the drawing, while the physics kept y pointing up.
 - The hardest part was creating the Circle struct and generating the circles randomly, as pure coding is still my main weakness. Physics-wise, there weren't many issues.
 - Next session, the main goal will be to make the circles collide with each other, using impulse.
+
 # Session 4
 31/12/2026 07:32
 - Made the circles collide with each other. The program checks each pair of circles, finds which ones are touching, and applies an impulse to change their velocities.
