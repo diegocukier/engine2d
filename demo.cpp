@@ -1,37 +1,44 @@
 #include "raylib.h"
 #include "Vec2.h"
 
-void collide_with_floor(Vec2 &position, Vec2 &velocity, double radius, double floor, double restitution)
+
+struct Circle {
+    Vec2 position = {};
+    Vec2 velocity = {};
+    double radius = 0;
+};
+
+void collide_with_floor(Circle&circle, double floor, double restitution)
 {
-    if (position.y <= floor + radius)
+    if (circle.position.y <= floor + circle.radius)
     {
-        velocity.y = -restitution * velocity.y;
-        position.y = floor + radius;
+        circle.velocity.y = -restitution * circle.velocity.y;
+        circle.position.y = floor + circle.radius;
     }
 }
 
-void collide_with_walls(Vec2 &position, Vec2 &velocity, double radius, double r_wall, double l_wall, double restitution)
+void collide_with_walls(Circle&circle, double r_wall, double l_wall, double restitution)
 {
-        if (position.x >= r_wall - radius)
+        if (circle.position.x >= r_wall - circle.radius)
         {
-            velocity.x = -restitution * velocity.x;
-            position.x = r_wall - radius;
+            circle.velocity.x = -restitution * circle.velocity.x;
+            circle.position.x = r_wall - circle.radius;
         }
-        if (position.x <= l_wall + radius)
+        if (circle.position.x <= l_wall + circle.radius)
         {
-            velocity.x = -restitution * velocity.x;
-            position.x = l_wall + radius;
+            circle.velocity.x = -restitution * circle.velocity.x;
+            circle.position.x = l_wall + circle.radius;
         }
 }
 
 int main()
 {
-    Vec2 position = {400, 300};
-    Vec2 velocity = {-300, 0};
+
+    Circle circle_1{{400,300},{-300,0},30};
     Vec2 gravity = {0, -500};
     int fps = 60;
     double dt = 1.0 / fps;
-    double radius = 30;
+
     int window_width = 800;
     int window_height = 600;
     double floor = 0;
@@ -43,13 +50,13 @@ int main()
     SetTargetFPS(fps);
     while (WindowShouldClose() == false)
     {
-        velocity = velocity + gravity * dt;
-        position = position + velocity * dt;
-        collide_with_floor(position, velocity, radius, floor, restitution);
-        collide_with_walls(position,velocity,radius,r_wall,l_wall,restitution);
+        circle_1.velocity = circle_1.velocity + gravity * dt;
+        circle_1.position = circle_1.position + circle_1.velocity * dt;
+        collide_with_floor(circle_1, floor, restitution);
+        collide_with_walls(circle_1,r_wall,l_wall,restitution);
         BeginDrawing();
         ClearBackground(RAYWHITE);
-        DrawCircle(position.x, window_height - position.y, radius, BLUE);
+        DrawCircle(circle_1.position.x, window_height - circle_1.position.y, circle_1.radius, BLUE);
         EndDrawing();
     }
 
