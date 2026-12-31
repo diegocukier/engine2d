@@ -1,5 +1,20 @@
 #include <iostream>
 
+struct Vec2 
+{
+    double x = 0;
+    double y = 0;
+};
+
+
+Vec2 add(Vec2 first_vector, Vec2 second_vector){
+    Vec2 sum_vector;
+    sum_vector.x = first_vector.x + second_vector.x;
+    sum_vector.y = first_vector.y + second_vector.y;
+    return sum_vector;
+
+}
+
 const double gravity = -9.81;
 double track_position(double total_time, double dt)
 {
@@ -26,6 +41,12 @@ void show_simulation(double total_time, double dt) {
 
 int main()
 {
+    Vec2 first_vector{1,2};
+    Vec2 second_vector{3,4};
+    Vec2 result_vector = add(first_vector,second_vector);
+    std::cout << "Position: (" << result_vector.x  << "," << result_vector.y << ")\n";
+
+
     show_simulation(2,0.1);
     show_simulation(2,0.01);
     show_simulation(2,0.001);
