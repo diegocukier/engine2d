@@ -2,6 +2,13 @@
 #include "Vec2.h"
 #include <vector>
 const double pi = 3.14159265358979;
+const double density = 1;
+const Vec2 gravity = {0, -500};
+
+int fps = 60;
+double dt = 1.0 / fps;
+int window_width = 800;
+int window_height = 600;
 
 struct Circle
 {
@@ -9,6 +16,31 @@ struct Circle
     Vec2 velocity = {};
     double radius = 0;
 };
+
+struct Box
+{
+    Vec2 position = {};
+    Vec2 velocity = {};
+    double width = 0;
+    double height = 0;
+    double angle = 0;
+    double angular_velocity = 0;
+};
+
+void box_movement(Box &box)
+{
+    box.velocity = box.velocity + gravity * dt;
+    box.position = box.position + box.velocity * dt;
+    box.angle = box.angle + box.angular_velocity * dt;
+}
+
+void draw_box(Box box)
+{
+    Rectangle rectangle = {float(box.position.x), window_height - float(box.position.y), float(box.width), float(box.height)};
+    Vector2 correction = {rectangle.width / 2, rectangle.height / 2};
+    float angle_raylib = -box.angle * 180 / pi;
+    DrawRectanglePro(rectangle, correction, angle_raylib, RED);
+}
 
 void collide_with_floor(Circle &circle, double floor, double restitution)
 {
@@ -72,8 +104,12 @@ double separating_velocity(Circle circle_1, Circle circle_2)
 
 double mass(Circle circle)
 {
-    double density = 1;
     return density * pi * circle.radius * circle.radius;
+}
+
+double mass(Box box)
+{
+    return density * box.width * box.height;
 }
 
 double inverse_mass(Circle circle)
@@ -112,22 +148,17 @@ void collide_circles(Circle &circle_1, Circle &circle_2, double restitution)
     double j = impulse(circle_1, circle_2, restitution);
     circle_1.velocity = circle_1.velocity - (j * inverse_mass_1) * normal;
     circle_2.velocity = circle_2.velocity + (j * inverse_mass_2) * normal;
-  
 }
 
 int main()
 {
     std::vector<Circle> circles = {};
-    Vec2 gravity = {0, -500};
-    int fps = 60;
-    double dt = 1.0 / fps;
-    int window_width = 800;
-    int window_height = 600;
+    Box box_1 = {{400, 600}, {}, 80, 40, 0, 2};
     double floor = 0;
     double restitution = 0.8;
     double r_wall = 800;
     double l_wall = 0;
-    int circle_count = 100;
+    int circle_count = 0;
     int iterations = 10;
 
     InitWindow(window_width, window_height, "Engine 2D");
@@ -148,6 +179,7 @@ int main()
 
     while (WindowShouldClose() == false)
     {
+        box_movement(box_1);
         for (Circle &circle : circles)
         {
             circle.velocity = circle.velocity + gravity * dt;
@@ -180,6 +212,7 @@ int main()
         {
             DrawCircle(circle.position.x, window_height - circle.position.y, circle.radius, BLUE);
         }
+        draw_box(box_1);
         DrawText(TextFormat("Contacts: %d", collision_counter), 10, 10, 20, BLACK);
         EndDrawing();
     }
