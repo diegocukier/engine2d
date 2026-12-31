@@ -31,6 +31,13 @@ void collide_with_walls(Circle&circle, double r_wall, double l_wall, double rest
         }
 }
 
+bool is_touching(Circle circle_1, Circle circle_2){
+    double radius_sum = circle_1.radius + circle_2.radius;
+    double distance_circles = distance(circle_1.position,circle_2.position);
+    return distance_circles <= radius_sum;
+}
+
+
 int main()
 {
     
@@ -45,6 +52,7 @@ int main()
     double r_wall = 800;
     double l_wall = 0;
     int circle_count = 100;
+
 
     InitWindow(window_width, window_height, "Engine 2D");
     SetTargetFPS(fps);
@@ -62,6 +70,9 @@ int main()
         circles.push_back(circle);
     }
 
+
+
+
     while (WindowShouldClose() == false)
     {
         for (Circle&circle : circles){
@@ -70,11 +81,20 @@ int main()
             collide_with_floor(circle, floor, restitution);
             collide_with_walls(circle,r_wall,l_wall,restitution);
         }
+        int collision_counter = 0;
+        for (int element_1 = 0; element_1 < circles.size(); element_1++){
+        for (int element_2 = element_1 + 1; element_2 < circles.size(); element_2 ++){
+            if (is_touching(circles[element_1],circles[element_2])){
+                collision_counter ++;
+            }
+        }
+    }
         BeginDrawing();
         ClearBackground(RAYWHITE);
         for (Circle circle : circles){
                 DrawCircle(circle.position.x, window_height - circle.position.y, circle.radius, BLUE);
         }
+        DrawText(TextFormat("Contacts: %d", collision_counter), 10, 10, 20, BLACK);
         EndDrawing();
     }
 
