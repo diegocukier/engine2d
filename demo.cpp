@@ -2,6 +2,7 @@
 #include "Vec2.h"
 #include <vector>
 #include <cmath>
+#include <algorithm>
 
 // Constants and settings
 const double pi = 3.14159265358979;
@@ -13,6 +14,7 @@ int window_width = 800;
 int window_height = 600;
 double ground = 0;
 double restitution = 0.8;
+double friction = 0.5;
 
 // Structs
 struct Circle
@@ -189,9 +191,24 @@ double impulse(Box box, Vec2 point, Vec2 normal, double restitution)
     return j;
 }
 
+double friction_impulse(Box box, Vec2 point, Vec2 tangent, double j)
+{
+    double friction_j = impulse(box,point,tangent,0);
+    double max_friction_j = friction * j;
+    friction_j = std::clamp(friction_j, -max_friction_j, +max_friction_j);
+    return friction_j;
+}
+
+void apply_impulse(Box &box, Vec2 point, Vec2 direction, double j)
+{
+            box.velocity = box.velocity + j / mass(box) * direction;
+            box.angular_velocity = box.angular_velocity + cross_product(point - box.position, direction) * j / moment_of_inertia(box);
+}
+
 void collide_with_floor(Box &box)
 {
     Vec2 normal = {0, 1};
+    Vec2 floor_tangent = {1,0};
     double lowest_y = window_height;
     Vec2 lowest_point = {};
     for (Vec2 vertex : find_vertex(box))
@@ -207,8 +224,9 @@ void collide_with_floor(Box &box)
         if (dot_product(point_velocity(box, lowest_point), normal) < 0)
         {
             double j = impulse(box, lowest_point, normal, restitution);
-            box.velocity = box.velocity + j / mass(box) * normal;
-            box.angular_velocity = box.angular_velocity + cross_product(lowest_point - box.position, normal) * j / moment_of_inertia(box);
+            apply_impulse(box, lowest_point, normal, j);
+            double friction_j = friction_impulse(box, lowest_point, floor_tangent, j);
+            apply_impulse(box,lowest_point,floor_tangent,friction_j);
         }
         box.position.y = box.position.y + ground - lowest_y;
     }
@@ -226,7 +244,7 @@ void draw_box(Box box)
 int main()
 {
     std::vector<Circle> circles = {};
-    Box box_1 = {{400, 600}, {}, 80, 40, 0, 2};
+    Box box_1 = {{0, 600}, {150,0}, 80, 40, 0, 2};
     double r_wall = 800;
     double l_wall = 0;
     int circle_count = 0;
