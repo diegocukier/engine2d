@@ -34,6 +34,11 @@ Vec2 operator*(Vec2 vector, double factor){
     return scaled_vector;
 }
 
+Vec2 operator/(Vec2 vector, double divisor){
+    Vec2 result = vector * (1/divisor);
+    return result;
+}
+
 double dot_product(Vec2 first_vector, Vec2 second_vector){
     double result = first_vector.x * second_vector.x + first_vector.y * second_vector.y;
     return result;
