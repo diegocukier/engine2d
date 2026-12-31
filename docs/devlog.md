@@ -30,3 +30,13 @@
 - The solution was based on Gauss-Seidel, a numerical method for solving systems: it starts from a guess and corrects it many times, getting closer to the solution, a bit like a Taylor series gets closer with more terms. Now each frame moves the circles once, but corrects the contacts 10 times. With 50 iterations the jitter was even smaller, but the fps dropped a lot.
 - A few circles still jitter. With restitution = 0 it almost disappeared, so the main cause left seems to be tiny bounces: gravity pulls the circles down at every frame and the restitution pushes them back up. I decided to leave it for now.
 - Next session, the main goal will be to start with boxes, including rotation.
+
+# Session 5
+31/12/2026 17:40
+- Improved the boxes. Now they rotate correctly when they hit something, collide with the floor and the walls with friction, and collide with each other, exchanging momentum.
+- The most laborious part was making two boxes collide with each other. I wanted circles and boxes to follow the same structure, so I had to redo many things in the circles to match the boxes. Boxes also rotate, which adds a whole part to the calculation that did not exist with the circles.
+- The most difficult part to understand was the impulse formula with rotation. It has many terms, and some of them depend on functions that are used inside other functions. For example, it uses the cross product between the lever arm and the normal, squared and divided by the moment of inertia, and also the dot product between the normal and the velocity of the contact point, which already includes the rotation. The solution was to look at the code again and split the formula into smaller functions and variables with clear names, like rotation_effect and total_mobility. Now the impulse can be read in three steps.
+- At one point the box simply flew away. The cause was a + in the place of a * in the cross product. It is the kind of mistake I would recognize as soon as I saw it, but it is hard to find in the middle of the code. Claude helped me find it much faster, so its help was not only in refactoring, but also in understanding why something breaks.
+- An idea I liked: to know if a point is inside a rotated box, I don't need to deal with the angle. The dot product of the point with the two axes of the box gives its position as the box "sees" it, and from there the box is straight again. Then it is enough to compare with half of the width and half of the height.
+- There is still no friction between two boxes, so one slides over the other.
+- Next session, the main goal will be to finish this stage, with the friction between boxes and a stable stack. It will probably take two sessions.
