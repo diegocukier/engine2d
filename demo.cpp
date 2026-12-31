@@ -14,7 +14,10 @@ void collide_with_floor(Circle &circle, double floor, double restitution)
 {
     if (circle.position.y <= floor + circle.radius)
     {
-        circle.velocity.y = -restitution * circle.velocity.y;
+        if (circle.velocity.y < 0)
+        {
+            circle.velocity.y = -restitution * circle.velocity.y;
+        }
         circle.position.y = floor + circle.radius;
     }
 }
@@ -23,12 +26,18 @@ void collide_with_walls(Circle &circle, double r_wall, double l_wall, double res
 {
     if (circle.position.x >= r_wall - circle.radius)
     {
-        circle.velocity.x = -restitution * circle.velocity.x;
+        if (circle.velocity.x > 0)
+        {
+            circle.velocity.x = -restitution * circle.velocity.x;
+        }
         circle.position.x = r_wall - circle.radius;
     }
     if (circle.position.x <= l_wall + circle.radius)
     {
-        circle.velocity.x = -restitution * circle.velocity.x;
+        if (circle.velocity.x < 0)
+        {
+            circle.velocity.x = -restitution * circle.velocity.x;
+        }
         circle.position.x = l_wall + circle.radius;
     }
 }
@@ -54,6 +63,7 @@ Vec2 normal_vector(Circle circle_1, Circle circle_2)
         return normal;
     }
 }
+
 double separating_velocity(Circle circle_1, Circle circle_2)
 {
     Vec2 relative_velocity = circle_2.velocity - circle_1.velocity;
@@ -66,33 +76,47 @@ double mass(Circle circle)
     return density * pi * circle.radius * circle.radius;
 }
 
+double inverse_mass(Circle circle)
+{
+    return 1 / mass(circle);
+}
+
 double impulse(Circle circle_1, Circle circle_2, double restitution)
 {
     double velocity_change = -(1 + restitution) * separating_velocity(circle_1, circle_2);
-    double inverse_mass_sum = 1 / mass(circle_1) + 1 / mass(circle_2);
+    double inverse_mass_sum = inverse_mass(circle_1) + inverse_mass(circle_2);
     double j = velocity_change / inverse_mass_sum;
     return j;
 }
 
+double penetration_depth(Circle circle_1, Circle circle_2)
+{
+    return circle_1.radius + circle_2.radius - distance(circle_1.position, circle_2.position);
+}
+
 void collide_circles(Circle &circle_1, Circle &circle_2, double restitution)
 {
+    double depth = penetration_depth(circle_1, circle_2);
+    Vec2 normal = normal_vector(circle_1, circle_2);
+    double inverse_mass_1 = inverse_mass(circle_1);
+    double inverse_mass_2 = inverse_mass(circle_2);
+    double inverse_mass_sum = inverse_mass_1 + inverse_mass_2;
+    circle_1.position = circle_1.position - ((depth * inverse_mass_1) / inverse_mass_sum) * normal;
+    circle_2.position = circle_2.position + ((depth * inverse_mass_2) / inverse_mass_sum) * normal;
 
     if (separating_velocity(circle_1, circle_2) >= 0)
     {
         return;
     }
-    else
-    {
-        double j = impulse(circle_1, circle_2, restitution);
-        Vec2 normal = normal_vector(circle_1, circle_2);
-        circle_1.velocity = circle_1.velocity - (j / mass(circle_1)) * normal;
-        circle_2.velocity = circle_2.velocity + (j / mass(circle_2)) * normal;
-    }
+
+    double j = impulse(circle_1, circle_2, restitution);
+    circle_1.velocity = circle_1.velocity - (j * inverse_mass_1) * normal;
+    circle_2.velocity = circle_2.velocity + (j * inverse_mass_2) * normal;
+  
 }
 
 int main()
 {
-
     std::vector<Circle> circles = {};
     Vec2 gravity = {0, -500};
     int fps = 60;
@@ -103,7 +127,8 @@ int main()
     double restitution = 0.8;
     double r_wall = 800;
     double l_wall = 0;
-    int circle_count = 3;
+    int circle_count = 100;
+    int iterations = 10;
 
     InitWindow(window_width, window_height, "Engine 2D");
     SetTargetFPS(fps);
@@ -127,19 +152,26 @@ int main()
         {
             circle.velocity = circle.velocity + gravity * dt;
             circle.position = circle.position + circle.velocity * dt;
-            collide_with_floor(circle, floor, restitution);
-            collide_with_walls(circle, r_wall, l_wall, restitution);
         }
         int collision_counter = 0;
-        for (int element_1 = 0; element_1 < circles.size(); element_1++)
+        for (int iteration = 0; iteration < iterations; iteration++)
         {
-            for (int element_2 = element_1 + 1; element_2 < circles.size(); element_2++)
+            collision_counter = 0;
+            for (int element_1 = 0; element_1 < circles.size(); element_1++)
             {
-                if (is_touching(circles[element_1], circles[element_2]))
+                for (int element_2 = element_1 + 1; element_2 < circles.size(); element_2++)
                 {
-                    collide_circles(circles[element_1], circles[element_2], restitution);
-                    collision_counter++;
+                    if (is_touching(circles[element_1], circles[element_2]))
+                    {
+                        collide_circles(circles[element_1], circles[element_2], restitution);
+                        collision_counter++;
+                    }
                 }
+            }
+            for (Circle &circle : circles)
+            {
+                collide_with_floor(circle, floor, restitution);
+                collide_with_walls(circle, r_wall, l_wall, restitution);
             }
         }
         BeginDrawing();
