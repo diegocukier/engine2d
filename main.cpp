@@ -27,6 +27,10 @@ Vec2 operator*(double factor, Vec2 vector){
     scaled_vector.y = factor * vector.y;
     return scaled_vector;
 }
+Vec2 operator*(Vec2 vector, double factor){
+    Vec2 scaled_vector = factor * vector;
+    return scaled_vector;
+}
 
 double dot_product(Vec2 first_vector, Vec2 second_vector){
     double result = first_vector.x * second_vector.x + first_vector.y * second_vector.y;
@@ -76,10 +80,12 @@ int main()
     Vec2 sum_vector = first_vector + second_vector;
     Vec2 subtract_vector = first_vector - second_vector;
     Vec2 scaled_vector = 3.2 * first_vector;
+    Vec2 scaled_vector_2 = first_vector * 3.2;
     
-    std::cout << "Position: (" << sum_vector.x  << "," << sum_vector.y << ")\n";
-    std::cout << "Position: (" << subtract_vector.x  << "," << subtract_vector.y << ")\n";
-    std::cout << "Position: (" << scaled_vector.x  << "," << scaled_vector.y << ")\n";
+    std::cout << "Sum: (" << sum_vector.x  << "," << sum_vector.y << ")\n";
+    std::cout << "Difference: (" << subtract_vector.x  << "," << subtract_vector.y << ")\n";
+    std::cout << "Scaled: (" << scaled_vector.x  << "," << scaled_vector.y << ")\n";
+    std::cout << "Scaled: (" << scaled_vector_2.x  << "," << scaled_vector_2.y << ")\n";
     std::cout << dot_product(first_vector,second_vector) << "\n";
     std::cout << length(second_vector) << "\n";
     std::cout << distance(first_vector,second_vector) << "\n";
