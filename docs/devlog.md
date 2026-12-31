@@ -14,3 +14,10 @@
 - I also replaced the repeated if/else of each test with a single check function, and moved Vec2 to its own file, so that the main program and the tests can both use it.
 - Claude set up CMake and GitHub Actions, so the tests now run on Windows and Linux at every push.
 - Next session, the main goal will be to use Vec2 in the simulation and show particles falling on screen.
+
+# Session 3
+31/12/2026 05:01
+- Created a 2D simulation, going from one circle to 100. Claude installed raylib to show it graphically. Then I started by drawing a circle, added the physics and the collisions with the floor and walls, and lastly made a random circle generator to fit 100 different circles into the simulation.
+- One thing that had to be carefully considered is that raylib, the graphics library, uses a different coordinate system: the origin is at the top left, and the y-axis is positive towards the floor. This forced me to adapt part of the drawing, while the physics kept y pointing up.
+- The hardest part was creating the Circle struct and generating the circles randomly, as pure coding is still my main weakness. Physics-wise, there weren't many issues.
+- Next session, the main goal will be to make the circles collide with each other, using impulse.

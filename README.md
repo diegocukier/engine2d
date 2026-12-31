@@ -4,9 +4,25 @@ My first C++ project: a 2D physics engine, built from scratch while I learn the 
 
 ## What I have so far
 
-**Free fall simulation.** Time is split into small steps of size dt. At each step, the velocity is updated with gravity, and then the position is updated with the new velocity. This is the semi-implicit Euler method.
+From the most recent to the oldest:
 
-I compared the simulated position with the exact formula, `0.5 * g * t^2`, for a 2 s fall:
+### 4. Particles with gravity
+
+<img src="docs/particles.gif" width="400" alt="100 particles falling and bouncing">
+
+100 circles with random positions, sizes and speeds fall and bounce on the floor and walls. At each frame, the program updates the velocity with gravity, then the position with the new velocity, and then checks for contacts. Each bounce keeps 80% of the speed (coefficient of restitution). The circles do not collide with each other yet.
+
+### 3. Tests
+
+A small program that compares each `Vec2` operation with a result I calculated by hand. It uses a tolerance, because decimal numbers are rounded in the computer.
+
+### 2. 2D vectors
+
+A `Vec2` type with sum, difference, scaling, dot product, length and distance.
+
+### 1. Free fall simulation
+
+Before drawing anything, I tested the same method, semi-implicit Euler, against the exact formula, `0.5 * g * t^2`, for a 2 s fall:
 
 | dt (s) | Error (m) |
 |--------|-----------|
@@ -16,23 +32,19 @@ I compared the simulated position with the exact formula, `0.5 * g * t^2`, for a
 
 A step 10 times smaller gives an error 10 times smaller, but the loop has to run 10 times more.
 
-**2D vectors.** A `Vec2` type with sum, difference, scaling, dot product, length and distance, which I will use to take the simulation from 1D to 2D.
-
-**Tests.** A small program that compares each `Vec2` operation with a result I calculated by hand. It uses a tolerance, because decimal numbers are rounded in the computer.
-
 ## Roadmap
 
 This roadmap was suggested by Claude (AI), which I use as a tutor and code reviewer. I write the physics code myself, and Claude set up the build files.
 
 - [x] 2D vectors with tests
-- [ ] Particles with gravity on screen
+- [x] Particles with gravity on screen
 - [ ] Collisions between circles
 - [ ] Boxes with rotation and friction
 - [ ] Car with spring and damper
 
 ## Build and test
 
-Requires CMake and a C++17 compiler.
+Requires CMake and a C++17 compiler. The window uses [raylib](https://www.raylib.com), which CMake downloads automatically.
 
 ```
 git clone https://github.com/diegocukier/engine2d.git
@@ -40,6 +52,12 @@ cd engine2d
 cmake -B build
 cmake --build build --config Debug
 ctest --test-dir build -C Debug --output-on-failure
+```
+
+To run the particles on Windows:
+
+```
+.\build\Debug\demo.exe
 ```
 
 ## Development log
