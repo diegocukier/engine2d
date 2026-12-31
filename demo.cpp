@@ -2,6 +2,8 @@
 #include "Vec2.h"
 #include <vector>
 #include <cmath>
+
+// Constants and settings
 const double pi = 3.14159265358979;
 const double density = 1;
 const Vec2 gravity = {0, -500};
@@ -10,7 +12,9 @@ double dt = 1.0 / fps;
 int window_width = 800;
 int window_height = 600;
 double ground = 0;
+double restitution = 0.8;
 
+// Structs
 struct Circle
 {
     Vec2 position = {};
@@ -28,83 +32,33 @@ struct Box
     double angular_velocity = 0;
 };
 
-void box_movement(Box &box)
+// Physical properties
+double mass(Circle circle)
 {
-    box.velocity = box.velocity + gravity * dt;
-    box.position = box.position + box.velocity * dt;
-    box.angle = box.angle + box.angular_velocity * dt;
+    return density * pi * circle.radius * circle.radius;
 }
 
-void draw_box(Box box)
+double mass(Box box)
 {
-    Rectangle rectangle = {float(box.position.x), window_height - float(box.position.y), float(box.width), float(box.height)};
-    Vector2 correction = {rectangle.width / 2, rectangle.height / 2};
-    float angle_raylib = -box.angle * 180 / pi;
-    DrawRectanglePro(rectangle, correction, angle_raylib, RED);
+    return density * box.width * box.height;
 }
 
-std::vector<Vec2> find_vertex(Box box)
+double inverse_mass(Circle circle)
 {
-    Vec2 right = {std::cos(box.angle),std::sin(box.angle)};
-    Vec2 up = {-std::sin(box.angle), std::cos(box.angle)};
-    double half_width = box.width/2;
-    double half_height = box.height/2;
-    std::vector<Vec2> vertex_list = {};
-    vertex_list.push_back(box.position + half_width * right + half_height * up);
-    vertex_list.push_back(box.position + half_width * right - half_height * up);
-    vertex_list.push_back(box.position - half_width * right - half_height * up);
-    vertex_list.push_back(box.position - half_width * right + half_height * up);
-    return vertex_list;
+    return 1 / mass(circle);
 }
 
-void collide_with_floor(Circle &circle, double ground, double restitution)
+double inverse_mass(Box box)
 {
-    if (circle.position.y <= ground + circle.radius)
-    {
-        if (circle.velocity.y < 0)
-        {
-            circle.velocity.y = -restitution * circle.velocity.y;
-        }
-        circle.position.y = ground + circle.radius;
-    }
+    return 1 / mass(box);
 }
 
-void collide_with_floor(Box &box)
+double moment_of_inertia(Box box)
 {
-    double lowest_y = window_height;
-    for (Vec2 vertex : find_vertex(box))
-    {
-        if (vertex.y <= lowest_y)
-        {
-            lowest_y = vertex.y;
-        }
-    }
-    if (lowest_y < ground)
-    {
-        box.position.y = box.position.y + ground - lowest_y;
-    }
+    return mass(box) * (box.width * box.width + box.height * box.height) / 12;
 }
 
-void collide_with_walls(Circle &circle, double r_wall, double l_wall, double restitution)
-{
-    if (circle.position.x >= r_wall - circle.radius)
-    {
-        if (circle.velocity.x > 0)
-        {
-            circle.velocity.x = -restitution * circle.velocity.x;
-        }
-        circle.position.x = r_wall - circle.radius;
-    }
-    if (circle.position.x <= l_wall + circle.radius)
-    {
-        if (circle.velocity.x < 0)
-        {
-            circle.velocity.x = -restitution * circle.velocity.x;
-        }
-        circle.position.x = l_wall + circle.radius;
-    }
-}
-
+// Circles
 bool is_touching(Circle circle_1, Circle circle_2)
 {
     double radius_sum = circle_1.radius + circle_2.radius;
@@ -131,21 +85,6 @@ double separating_velocity(Circle circle_1, Circle circle_2)
 {
     Vec2 relative_velocity = circle_2.velocity - circle_1.velocity;
     return dot_product(relative_velocity, normal_vector(circle_1, circle_2));
-}
-
-double mass(Circle circle)
-{
-    return density * pi * circle.radius * circle.radius;
-}
-
-double mass(Box box)
-{
-    return density * box.width * box.height;
-}
-
-double inverse_mass(Circle circle)
-{
-    return 1 / mass(circle);
 }
 
 double impulse(Circle circle_1, Circle circle_2, double restitution)
@@ -181,11 +120,113 @@ void collide_circles(Circle &circle_1, Circle &circle_2, double restitution)
     circle_2.velocity = circle_2.velocity + (j * inverse_mass_2) * normal;
 }
 
+void collide_with_floor(Circle &circle, double ground, double restitution)
+{
+    if (circle.position.y <= ground + circle.radius)
+    {
+        if (circle.velocity.y < 0)
+        {
+            circle.velocity.y = -restitution * circle.velocity.y;
+        }
+        circle.position.y = ground + circle.radius;
+    }
+}
+
+void collide_with_walls(Circle &circle, double r_wall, double l_wall, double restitution)
+{
+    if (circle.position.x >= r_wall - circle.radius)
+    {
+        if (circle.velocity.x > 0)
+        {
+            circle.velocity.x = -restitution * circle.velocity.x;
+        }
+        circle.position.x = r_wall - circle.radius;
+    }
+    if (circle.position.x <= l_wall + circle.radius)
+    {
+        if (circle.velocity.x < 0)
+        {
+            circle.velocity.x = -restitution * circle.velocity.x;
+        }
+        circle.position.x = l_wall + circle.radius;
+    }
+}
+
+// Boxes
+void box_movement(Box &box)
+{
+    box.velocity = box.velocity + gravity * dt;
+    box.position = box.position + box.velocity * dt;
+    box.angle = box.angle + box.angular_velocity * dt;
+}
+
+std::vector<Vec2> find_vertex(Box box)
+{
+    Vec2 right = {std::cos(box.angle), std::sin(box.angle)};
+    Vec2 up = {-std::sin(box.angle), std::cos(box.angle)};
+    double half_width = box.width / 2;
+    double half_height = box.height / 2;
+    std::vector<Vec2> vertex_list = {};
+    vertex_list.push_back(box.position + half_width * right + half_height * up);
+    vertex_list.push_back(box.position + half_width * right - half_height * up);
+    vertex_list.push_back(box.position - half_width * right - half_height * up);
+    vertex_list.push_back(box.position - half_width * right + half_height * up);
+    return vertex_list;
+}
+
+Vec2 point_velocity(Box box, Vec2 point)
+{
+    Vec2 r = point - box.position;
+    Vec2 rotation_velocity = {-box.angular_velocity * r.y, box.angular_velocity * r.x};
+    return box.velocity + rotation_velocity;
+}
+
+double impulse(Box box, Vec2 point, Vec2 normal, double restitution)
+{
+    double lever_arm = cross_product(point - box.position, normal);
+    double j = -(1 + restitution) * dot_product(point_velocity(box, point), normal) /
+               (inverse_mass(box) + lever_arm * lever_arm / moment_of_inertia(box));
+    return j;
+}
+
+void collide_with_floor(Box &box)
+{
+    Vec2 normal = {0, 1};
+    double lowest_y = window_height;
+    Vec2 lowest_point = {};
+    for (Vec2 vertex : find_vertex(box))
+    {
+        if (vertex.y <= lowest_y)
+        {
+            lowest_y = vertex.y;
+            lowest_point = vertex;
+        }
+    }
+    if (lowest_y < ground)
+    {
+        if (dot_product(point_velocity(box, lowest_point), normal) < 0)
+        {
+            double j = impulse(box, lowest_point, normal, restitution);
+            box.velocity = box.velocity + j / mass(box) * normal;
+            box.angular_velocity = box.angular_velocity + cross_product(lowest_point - box.position, normal) * j / moment_of_inertia(box);
+        }
+        box.position.y = box.position.y + ground - lowest_y;
+    }
+}
+
+void draw_box(Box box)
+{
+    Rectangle rectangle = {float(box.position.x), window_height - float(box.position.y), float(box.width), float(box.height)};
+    Vector2 correction = {rectangle.width / 2, rectangle.height / 2};
+    float angle_raylib = -box.angle * 180 / pi;
+    DrawRectanglePro(rectangle, correction, angle_raylib, RED);
+}
+
+// Main program
 int main()
 {
     std::vector<Circle> circles = {};
     Box box_1 = {{400, 600}, {}, 80, 40, 0, 2};
-    double restitution = 0.8;
     double r_wall = 800;
     double l_wall = 0;
     int circle_count = 0;

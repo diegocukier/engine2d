@@ -39,6 +39,11 @@ double dot_product(Vec2 first_vector, Vec2 second_vector){
     return result;
 }
 
+double cross_product(Vec2 first_vector, Vec2 second_vector){
+    double result = first_vector.x * second_vector.y - (first_vector.y * second_vector.x);
+    return result;
+}
+
 double length(Vec2 first_vector){
     double result = std::sqrt(dot_product(first_vector,first_vector));
     return result;
