@@ -9,6 +9,7 @@ int fps = 60;
 double dt = 1.0 / fps;
 int window_width = 800;
 int window_height = 600;
+double ground = 0;
 
 struct Circle
 {
@@ -56,15 +57,31 @@ std::vector<Vec2> find_vertex(Box box)
     return vertex_list;
 }
 
-void collide_with_floor(Circle &circle, double floor, double restitution)
+void collide_with_floor(Circle &circle, double ground, double restitution)
 {
-    if (circle.position.y <= floor + circle.radius)
+    if (circle.position.y <= ground + circle.radius)
     {
         if (circle.velocity.y < 0)
         {
             circle.velocity.y = -restitution * circle.velocity.y;
         }
-        circle.position.y = floor + circle.radius;
+        circle.position.y = ground + circle.radius;
+    }
+}
+
+void collide_with_floor(Box &box)
+{
+    double lowest_y = window_height;
+    for (Vec2 vertex : find_vertex(box))
+    {
+        if (vertex.y <= lowest_y)
+        {
+            lowest_y = vertex.y;
+        }
+    }
+    if (lowest_y < ground)
+    {
+        box.position.y = box.position.y + ground - lowest_y;
     }
 }
 
@@ -168,7 +185,6 @@ int main()
 {
     std::vector<Circle> circles = {};
     Box box_1 = {{400, 600}, {}, 80, 40, 0, 2};
-    double floor = 0;
     double restitution = 0.8;
     double r_wall = 800;
     double l_wall = 0;
@@ -194,6 +210,7 @@ int main()
     while (WindowShouldClose() == false)
     {
         box_movement(box_1);
+        collide_with_floor(box_1);
         for (Circle &circle : circles)
         {
             circle.velocity = circle.velocity + gravity * dt;
@@ -216,7 +233,7 @@ int main()
             }
             for (Circle &circle : circles)
             {
-                collide_with_floor(circle, floor, restitution);
+                collide_with_floor(circle, ground, restitution);
                 collide_with_walls(circle, r_wall, l_wall, restitution);
             }
         }
