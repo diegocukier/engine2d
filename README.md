@@ -10,13 +10,18 @@ From the most recent to the oldest:
 
 <img src="docs/collisions.gif" width="400" alt="100 circles colliding and forming a pile">
 
-At each frame, the program checks every pair of circles. If two of them are touching and moving towards each other, it applies an impulse along the line between their centres:
+At each frame, the program checks every pair of circles. If two of them are touching and moving towards each other, it applies an impulse, which is a sudden change in momentum (mass times velocity). It has the same size for both circles and opposite directions, along the line between their centres:
 
-`j = -(1 + e) * v_n / (1/m1 + 1/m2)`
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/circle-overlap-dark.svg">
+  <img src="docs/circle-overlap-light.svg" width="680" alt="Left: two circles overlap when the distance between their centres is smaller than the sum of the radii. Right: equal and opposite impulses push them apart">
+</picture>
 
-Here `e` is the coefficient of restitution, `v_n` is the relative velocity along that line, and `m1` and `m2` are the masses, taken from the area of each circle.
+`impulse = -(1 + restitution) * separating_velocity / (1/mass_1 + 1/mass_2)`
 
-The circles that overlap are also pushed apart. The difficulty is that separating one pair can push a circle into its neighbour, which made the pile jitter. To reduce this, the program goes through all the contacts 10 times per frame, an idea based on the Gauss-Seidel method: start from a guess and correct it repeatedly. More iterations leave less error, but cost more time. A few circles still jitter a little.
+Here `restitution` is the coefficient of restitution, `separating_velocity` is the relative velocity along the line between the centres, and the masses are taken from the area of each circle.
+
+The circles are also moved apart by the size of the overlap, which is the sum of the two radii minus the distance between the centres. The difficulty is that separating one pair can push a circle into its neighbour, which made the pile jitter. To reduce this, the program goes through all the contacts 10 times per frame, an idea based on the Gauss-Seidel method: start from a guess and correct it repeatedly. More iterations leave less error, but cost more time. A few circles still jitter a little.
 
 ### 4. Particles with gravity
 
@@ -66,7 +71,7 @@ cmake --build build --config Debug
 ctest --test-dir build -C Debug --output-on-failure
 ```
 
-To run the particles on Windows:
+To run the demo on Windows:
 
 ```
 .\build\Debug\demo.exe
