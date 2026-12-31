@@ -21,3 +21,11 @@
 - One thing that had to be carefully considered is that raylib, the graphics library, uses a different coordinate system: the origin is at the top left, and the y-axis is positive towards the floor. This forced me to adapt part of the drawing, while the physics kept y pointing up.
 - The hardest part was creating the Circle struct and generating the circles randomly, as pure coding is still my main weakness. Physics-wise, there weren't many issues.
 - Next session, the main goal will be to make the circles collide with each other, using impulse.
+# Session 4
+31/12/2026 07:32
+- Made the circles collide with each other. The program checks each pair of circles, finds which ones are touching, and applies an impulse to change their velocities.
+- The most laborious part was calculating the impulse. It is pure physics, but it needed several functions and variables: the normal between the circles, the velocity along it, the masses and the restitution.
+- The most complex part was understanding why the pile of circles was jittering. In reality time is continuous, but the simulation runs in discrete frames. The circles overlap a little at each frame and have to be pushed apart, but separating one pair can push a circle into its neighbour, so there is always some error left.
+- The solution was based on Gauss-Seidel, a numerical method for solving systems: it starts from a guess and corrects it many times, getting closer to the solution, a bit like a Taylor series gets closer with more terms. Now each frame moves the circles once, but corrects the contacts 10 times. With 50 iterations the jitter was even smaller, but the fps dropped a lot.
+- A few circles still jitter. With restitution = 0 it almost disappeared, so the main cause left seems to be tiny bounces: gravity pulls the circles down at every frame and the restitution pushes them back up. I decided to leave it for now.
+- Next session, the main goal will be to start with boxes, including rotation.
