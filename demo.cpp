@@ -13,6 +13,8 @@ double dt = 1.0 / fps;
 int window_width = 800;
 int window_height = 600;
 double ground = 0;
+double r_wall = 800;
+double l_wall = 0;
 double restitution = 0.8;
 double friction = 0.5;
 
@@ -32,6 +34,12 @@ struct Box
     double height = 0;
     double angle = 0;
     double angular_velocity = 0;
+};
+
+struct Surface
+{
+    Vec2 point = {};
+    Vec2 normal = {};
 };
 
 // Physical properties
@@ -89,7 +97,7 @@ double separating_velocity(Circle circle_1, Circle circle_2)
     return dot_product(relative_velocity, normal_vector(circle_1, circle_2));
 }
 
-double impulse(Circle circle_1, Circle circle_2, double restitution)
+double impulse(Circle circle_1, Circle circle_2)
 {
     double velocity_change = -(1 + restitution) * separating_velocity(circle_1, circle_2);
     double inverse_mass_sum = inverse_mass(circle_1) + inverse_mass(circle_2);
@@ -102,7 +110,7 @@ double penetration_depth(Circle circle_1, Circle circle_2)
     return circle_1.radius + circle_2.radius - distance(circle_1.position, circle_2.position);
 }
 
-void collide_circles(Circle &circle_1, Circle &circle_2, double restitution)
+void collide_circles(Circle &circle_1, Circle &circle_2)
 {
     double depth = penetration_depth(circle_1, circle_2);
     Vec2 normal = normal_vector(circle_1, circle_2);
@@ -117,12 +125,12 @@ void collide_circles(Circle &circle_1, Circle &circle_2, double restitution)
         return;
     }
 
-    double j = impulse(circle_1, circle_2, restitution);
+    double j = impulse(circle_1, circle_2);
     circle_1.velocity = circle_1.velocity - (j * inverse_mass_1) * normal;
     circle_2.velocity = circle_2.velocity + (j * inverse_mass_2) * normal;
 }
 
-void collide_with_floor(Circle &circle, double ground, double restitution)
+void collide_with_floor(Circle &circle, double ground)
 {
     if (circle.position.y <= ground + circle.radius)
     {
@@ -134,7 +142,7 @@ void collide_with_floor(Circle &circle, double ground, double restitution)
     }
 }
 
-void collide_with_walls(Circle &circle, double r_wall, double l_wall, double restitution)
+void collide_with_walls(Circle &circle, double r_wall, double l_wall)
 {
     if (circle.position.x >= r_wall - circle.radius)
     {
@@ -191,9 +199,14 @@ double impulse(Box box, Vec2 point, Vec2 normal, double restitution)
     return j;
 }
 
+Vec2 tangent_vector(Vec2 normal)
+{
+    return {normal.y, -normal.x};
+}
+
 double friction_impulse(Box box, Vec2 point, Vec2 tangent, double j)
 {
-    double friction_j = impulse(box,point,tangent,0);
+    double friction_j = impulse(box, point, tangent, 0);
     double max_friction_j = friction * j;
     friction_j = std::clamp(friction_j, -max_friction_j, +max_friction_j);
     return friction_j;
@@ -201,34 +214,34 @@ double friction_impulse(Box box, Vec2 point, Vec2 tangent, double j)
 
 void apply_impulse(Box &box, Vec2 point, Vec2 direction, double j)
 {
-            box.velocity = box.velocity + j / mass(box) * direction;
-            box.angular_velocity = box.angular_velocity + cross_product(point - box.position, direction) * j / moment_of_inertia(box);
+    box.velocity = box.velocity + j / mass(box) * direction;
+    box.angular_velocity = box.angular_velocity + cross_product(point - box.position, direction) * j / moment_of_inertia(box);
 }
 
-void collide_with_floor(Box &box)
+void collide_with_surface(Box &box, Surface surface)
 {
-    Vec2 normal = {0, 1};
-    Vec2 floor_tangent = {1,0};
-    double lowest_y = window_height;
-    Vec2 lowest_point = {};
+    Vec2 tangent = tangent_vector(surface.normal);
+    double max_depth = 0;
+    Vec2 deepest_vertex = {};
     for (Vec2 vertex : find_vertex(box))
     {
-        if (vertex.y <= lowest_y)
+        double depth = dot_product(surface.point - vertex, surface.normal);
+        if (depth > max_depth)
         {
-            lowest_y = vertex.y;
-            lowest_point = vertex;
+            max_depth = depth;
+            deepest_vertex = vertex;
         }
     }
-    if (lowest_y < ground)
+    if (max_depth > 0)
     {
-        if (dot_product(point_velocity(box, lowest_point), normal) < 0)
+        if (dot_product(point_velocity(box, deepest_vertex), surface.normal) < 0)
         {
-            double j = impulse(box, lowest_point, normal, restitution);
-            apply_impulse(box, lowest_point, normal, j);
-            double friction_j = friction_impulse(box, lowest_point, floor_tangent, j);
-            apply_impulse(box,lowest_point,floor_tangent,friction_j);
+            double j = impulse(box, deepest_vertex, surface.normal, restitution);
+            apply_impulse(box, deepest_vertex, surface.normal, j);
+            double friction_j = friction_impulse(box, deepest_vertex, tangent, j);
+            apply_impulse(box, deepest_vertex, tangent, friction_j);
         }
-        box.position.y = box.position.y + ground - lowest_y;
+        box.position = box.position + max_depth * surface.normal;
     }
 }
 
@@ -244,9 +257,14 @@ void draw_box(Box box)
 int main()
 {
     std::vector<Circle> circles = {};
-    Box box_1 = {{0, 600}, {150,0}, 80, 40, 0, 2};
-    double r_wall = 800;
-    double l_wall = 0;
+    std::vector<Surface> surfaces = {};
+    Surface floor_surface = {{0, ground}, {0, 1}};
+    surfaces.push_back(floor_surface);
+    Surface left_wall = {{l_wall, 0}, {1, 0}};
+    surfaces.push_back(left_wall);
+    Surface right_wall = {{r_wall, 0}, {-1, 0}};
+    surfaces.push_back(right_wall);
+    Box box_1 = {{100, 600}, {350, 0}, 80, 40, 0, 2};
     int circle_count = 0;
     int iterations = 10;
 
@@ -269,7 +287,10 @@ int main()
     while (WindowShouldClose() == false)
     {
         box_movement(box_1);
-        collide_with_floor(box_1);
+        for (Surface &surface : surfaces)
+        {
+            collide_with_surface(box_1, surface);
+        }
         for (Circle &circle : circles)
         {
             circle.velocity = circle.velocity + gravity * dt;
@@ -285,15 +306,15 @@ int main()
                 {
                     if (is_touching(circles[element_1], circles[element_2]))
                     {
-                        collide_circles(circles[element_1], circles[element_2], restitution);
+                        collide_circles(circles[element_1], circles[element_2]);
                         collision_counter++;
                     }
                 }
             }
             for (Circle &circle : circles)
             {
-                collide_with_floor(circle, ground, restitution);
-                collide_with_walls(circle, r_wall, l_wall, restitution);
+                collide_with_floor(circle, ground);
+                collide_with_walls(circle, r_wall, l_wall);
             }
         }
         BeginDrawing();
