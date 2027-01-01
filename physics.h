@@ -81,9 +81,29 @@ double inverse_mass(Box box)
     return 1 / mass(box);
 }
 
+// Circle
+Vec2 momentum(Circle circle)
+{
+    return circle.velocity * mass(circle);
+}
+
+// Box
+Vec2 momentum(Box box)
+{
+    return box.velocity * mass(box);
+}
+
 double moment_of_inertia(Box box)
 {
     return mass(box) * (box.width * box.width + box.height * box.height) / 12;
+}
+
+double angular_momentum(Box box, Vec2 point)
+{
+    double momentum_around_center = moment_of_inertia(box) * box.angular_velocity;
+    Vec2 lever_arm = box.position - point;
+    double momentum_around_point = cross_product(lever_arm, momentum(box));
+    return momentum_around_center + momentum_around_point;
 }
 
 double rotation_effect(Box box, Vec2 point, Vec2 normal)
@@ -95,8 +115,8 @@ double rotation_effect(Box box, Vec2 point, Vec2 normal)
 
 Vec2 point_velocity(Box box, Vec2 point)
 {
-    Vec2 r = point - box.position;
-    Vec2 rotation_velocity = {-box.angular_velocity * r.y, box.angular_velocity * r.x};
+    Vec2 lever_arm = point - box.position;
+    Vec2 rotation_velocity = {-box.angular_velocity * lever_arm.y, box.angular_velocity * lever_arm.x};
     return box.velocity + rotation_velocity;
 }
 
