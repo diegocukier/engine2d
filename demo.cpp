@@ -51,7 +51,7 @@ int main()
     SetTargetFPS(fps);
 
     // Scene setup
-    std::vector<Circle> circles = random_circles(50);
+    std::vector<Circle> circles = random_circles(0);
     std::vector<Surface> surfaces = {};
     Surface floor_surface = {{0, floor_y}, {0, 1}};
     surfaces.push_back(floor_surface);
@@ -60,9 +60,9 @@ int main()
     Surface right_wall = {{right_wall_x, 0}, {-1, 0}};
     surfaces.push_back(right_wall);
     std::vector<Box> boxes = {};
-    Box box_1 = {{400, 100}, {0, 0}, 120, 60, 0, 0};
+    Box box_1 = {{400, 30}, {0, 0}, 400, 60, 0, 0};
     boxes.push_back(box_1);
-    Box box_2 = {{430, 300}, {0, 0}, 80, 40, 0, 0};
+    Box box_2 = {{280, 80}, {200, 0}, 80, 40, 0, 0};
     boxes.push_back(box_2);
     int iterations = 10;
 

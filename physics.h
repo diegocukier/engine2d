@@ -152,6 +152,14 @@ double friction_impulse(Box box, Vec2 point, Vec2 tangent, double j)
     return friction_j;
 }
 
+double friction_impulse(Box box_1, Box box_2, Vec2 point, Vec2 tangent, double j)
+{
+    double friction_j = impulse(box_1, box_2, point, tangent, 0);
+    double max_friction_j = friction * j;
+    friction_j = std::clamp(friction_j, -max_friction_j, +max_friction_j);
+    return friction_j;
+}
+
 // CONTACT: finds if shapes touch, where and how deep
 
 // Both
@@ -192,7 +200,6 @@ Contact find_contact(Circle circle_1, Circle circle_2)
     }
     return {true, depth, normal_vector(circle_1, circle_2)};
 }
-
 
 // Box
 Axes find_axes(Box box)
@@ -423,5 +430,9 @@ void collide_shapes(Box &box_1, Box &box_2)
         double j = impulse(box_1, box_2, contact_point, contact.normal, restitution);
         apply_impulse(box_1, contact_point, contact.normal, -j);
         apply_impulse(box_2, contact_point, contact.normal, j);
+        Vec2 contact_tangent = tangent_vector(contact.normal);
+        double friction_j = friction_impulse(box_1, box_2, contact_point, contact_tangent, j);
+        apply_impulse(box_1, contact_point, contact_tangent, -friction_j);
+        apply_impulse(box_2, contact_point, contact_tangent, friction_j);
     }
 }
