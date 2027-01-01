@@ -101,13 +101,6 @@ void move_shape(Circle &circle)
     circle.position = circle.position + circle.velocity * dt;
 }
 
-bool is_touching(Circle circle_1, Circle circle_2)
-{
-    double radius_sum = circle_1.radius + circle_2.radius;
-    double distance_circles = distance(circle_1.position, circle_2.position);
-    return distance_circles <= radius_sum;
-}
-
 Vec2 normal_vector(Circle circle_1, Circle circle_2)
 {
     double magnitude = distance(circle_1.position, circle_2.position);
@@ -148,29 +141,36 @@ void apply_impulse(Circle &circle, Vec2 direction, double j)
     circle.velocity = circle.velocity + (j / mass(circle)) * direction;
 }
 
-double penetration_depth(Circle circle_1, Circle circle_2)
+Contact find_contact(Circle circle_1, Circle circle_2)
 {
-    return circle_1.radius + circle_2.radius - distance(circle_1.position, circle_2.position);
+    double depth = circle_1.radius + circle_2.radius - distance(circle_1.position, circle_2.position);
+    if (depth < 0)
+    {
+        return {};
+    }
+    return {true, depth, normal_vector(circle_1, circle_2)};
 }
 
-void collide_circles(Circle &circle_1, Circle &circle_2)
+void collide_shapes(Circle &circle_1, Circle &circle_2)
 {
-    double depth = penetration_depth(circle_1, circle_2);
-    Vec2 normal = normal_vector(circle_1, circle_2);
-    double inverse_mass_1 = inverse_mass(circle_1);
-    double inverse_mass_2 = inverse_mass(circle_2);
-    double inverse_mass_sum = inverse_mass_1 + inverse_mass_2;
-    circle_1.position = circle_1.position - ((depth * inverse_mass_1) / inverse_mass_sum) * normal;
-    circle_2.position = circle_2.position + ((depth * inverse_mass_2) / inverse_mass_sum) * normal;
-
-    if (separating_velocity(circle_1, circle_2, normal) >= 0)
+    Contact contact = find_contact(circle_1, circle_2);
+    if (contact.touching)
     {
-        return;
-    }
+        double inverse_mass_1 = inverse_mass(circle_1);
+        double inverse_mass_2 = inverse_mass(circle_2);
+        double inverse_mass_sum = inverse_mass_1 + inverse_mass_2;
+        circle_1.position = circle_1.position - ((contact.depth * inverse_mass_1) / inverse_mass_sum) * contact.normal;
+        circle_2.position = circle_2.position + ((contact.depth * inverse_mass_2) / inverse_mass_sum) * contact.normal;
 
-    double j = impulse(circle_1, circle_2, normal, restitution);
-    apply_impulse(circle_1, normal, -j);
-    apply_impulse(circle_2, normal, j);
+        if (separating_velocity(circle_1, circle_2, contact.normal) >= 0)
+        {
+            return;
+        }
+
+        double j = impulse(circle_1, circle_2, contact.normal, restitution);
+        apply_impulse(circle_1, contact.normal, -j);
+        apply_impulse(circle_2, contact.normal, j);
+    }
 }
 
 void collide_with_surface(Circle &circle, Surface surface)
@@ -221,9 +221,9 @@ bool is_inside(Box box, Vec2 point)
 {
     Axes axes = find_axes(box);
     Vec2 center_to_point = point - box.position;
-    double box_x = dot_product(axes.right,center_to_point);
-    double box_y = dot_product(axes.up,center_to_point);
-    if (std::abs(box_x) <= box.width/2 && std::abs(box_y) <= box.height/2)
+    double box_x = dot_product(axes.right, center_to_point);
+    double box_y = dot_product(axes.up, center_to_point);
+    if (std::abs(box_x) <= box.width / 2 && std::abs(box_y) <= box.height / 2)
     {
         return true;
     }
@@ -236,23 +236,23 @@ Vec2 find_contact_point(Box box_1, Box box_2)
     int contact_points_number = 0;
     for (Vec2 vertex : find_vertex(box_1))
     {
-        if (is_inside(box_2,vertex))
+        if (is_inside(box_2, vertex))
         {
             contact_points_sum = contact_points_sum + vertex;
-            contact_points_number ++;
+            contact_points_number++;
         }
     }
     for (Vec2 vertex : find_vertex(box_2))
     {
-        if (is_inside(box_1,vertex))
+        if (is_inside(box_1, vertex))
         {
             contact_points_sum = contact_points_sum + vertex;
-            contact_points_number ++;
+            contact_points_number++;
         }
     }
     if (contact_points_number == 0)
     {
-        return (box_1.position + box_2.position)/2;
+        return (box_1.position + box_2.position) / 2;
     }
     return contact_points_sum / contact_points_number;
 }
@@ -320,23 +320,21 @@ Vec2 point_velocity(Box box, Vec2 point)
 
 double separating_velocity(Box box_1, Box box_2, Vec2 contact_point, Vec2 normal)
 {
-    return dot_product(point_velocity(box_2,contact_point) - point_velocity(box_1,contact_point), normal);
+    return dot_product(point_velocity(box_2, contact_point) - point_velocity(box_1, contact_point), normal);
 }
 
 double impulse(Box box, Vec2 point, Vec2 normal, double bounce)
 {
-    double lever_arm = cross_product(point - box.position, normal);
     double j = -(1 + bounce) * dot_product(point_velocity(box, point), normal) /
-               (inverse_mass(box) + lever_arm * lever_arm / moment_of_inertia(box));
+               (inverse_mass(box) + rotation_effect(box, point, normal));
     return j;
 }
 
 double impulse(Box box_1, Box box_2, Vec2 contact_point, Vec2 normal, double bounce)
 {
-    double separating_velocity = dot_product(point_velocity(box_2,contact_point) - point_velocity(box_1,contact_point), normal);
-    double total_mobility = inverse_mass(box_1) + rotation_effect(box_1, contact_point, normal) + 
-    inverse_mass(box_2) + rotation_effect(box_2, contact_point, normal);
-    double j = -(1 + bounce) * separating_velocity/total_mobility;
+    double total_mobility = inverse_mass(box_1) + rotation_effect(box_1, contact_point, normal) +
+                            inverse_mass(box_2) + rotation_effect(box_2, contact_point, normal);
+    double j = -(1 + bounce) * separating_velocity(box_1, box_2, contact_point, normal) / total_mobility;
     return j;
 }
 
@@ -359,24 +357,25 @@ void apply_impulse(Box &box, Vec2 point, Vec2 direction, double j)
     box.angular_velocity = box.angular_velocity + cross_product(point - box.position, direction) * j / moment_of_inertia(box);
 }
 
-void collide_boxes(Box &box_1, Box &box_2)
+void collide_shapes(Box &box_1, Box &box_2)
 {
-    Contact contact = find_contact(box_1,box_2);
+    Contact contact = find_contact(box_1, box_2);
 
     if (contact.touching)
     {
 
-        Vec2 contact_point = find_contact_point(box_1,box_2);
+        // Must come before separating the boxes: it needs them overlapping
+        Vec2 contact_point = find_contact_point(box_1, box_2);
         double inverse_mass_1 = inverse_mass(box_1);
         double inverse_mass_2 = inverse_mass(box_2);
         double inverse_mass_sum = inverse_mass_1 + inverse_mass_2;
         box_1.position = box_1.position - ((contact.depth * inverse_mass_1) / inverse_mass_sum) * contact.normal;
         box_2.position = box_2.position + ((contact.depth * inverse_mass_2) / inverse_mass_sum) * contact.normal;
-        if (separating_velocity(box_1,box_2,contact_point,contact.normal) >= 0)
+        if (separating_velocity(box_1, box_2, contact_point, contact.normal) >= 0)
         {
-            return ;
+            return;
         }
-        double j = impulse(box_1,box_2,contact_point,contact.normal,restitution);
+        double j = impulse(box_1, box_2, contact_point, contact.normal, restitution);
         apply_impulse(box_1, contact_point, contact.normal, -j);
         apply_impulse(box_2, contact_point, contact.normal, j);
     }
@@ -464,26 +463,20 @@ int main()
         {
             move_shape(circle);
         }
-        int collision_counter = 0;
         for (int iteration = 0; iteration < iterations; iteration++)
         {
-            collision_counter = 0;
             for (int element_1 = 0; element_1 < circles.size(); element_1++)
             {
                 for (int element_2 = element_1 + 1; element_2 < circles.size(); element_2++)
                 {
-                    if (is_touching(circles[element_1], circles[element_2]))
-                    {
-                        collide_circles(circles[element_1], circles[element_2]);
-                        collision_counter++;
-                    }
+                    collide_shapes(circles[element_1], circles[element_2]);
                 }
             }
             for (int element_1 = 0; element_1 < boxes.size(); element_1++)
             {
                 for (int element_2 = element_1 + 1; element_2 < boxes.size(); element_2++)
                 {
-                    collide_boxes(boxes[element_1], boxes[element_2]);
+                    collide_shapes(boxes[element_1], boxes[element_2]);
                 }
             }
             for (Circle &circle : circles)
@@ -496,9 +489,9 @@ int main()
             for (Box &box : boxes)
             {
                 for (Surface surface : surfaces)
-            {
-                collide_with_surface(box, surface);
-            }
+                {
+                    collide_with_surface(box, surface);
+                }
             }
         }
         BeginDrawing();
@@ -510,11 +503,9 @@ int main()
         for (Box box : boxes)
         {
             draw_box(box);
-        }   
-        DrawText(TextFormat("Contacts: %d", collision_counter), 10, 10, 20, BLACK);
+        }
         EndDrawing();
     }
-
     CloseWindow();
     return 0;
 }
