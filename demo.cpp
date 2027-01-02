@@ -14,6 +14,9 @@ double floor_y = 0;
 double right_wall_x = 800;
 double left_wall_x = 0;
 
+// COLORS
+std::vector<Color> shape_colors = {RED, SKYBLUE, GOLD, PURPLE, LIME, ORANGE};
+
 // SCENE FUNCTIONS
 std::vector<Circle> random_circles(int count)
 {
@@ -38,7 +41,7 @@ std::vector<Box> box_pile(int count)
     std::vector<Box> box_list = {};
     double box_width = 80;
     double box_height = 40;
-    double position_x = window_width / 2;
+    double position_x = window_width / 2.0;
     double position_y = floor_y + box_height / 2;
     for (int i = 0; i < count; i++)
     {
@@ -51,7 +54,7 @@ std::vector<Box> box_pile(int count)
 
 // DRAWING FUNCTIONS
 
-void draw_box(Box box)
+void draw_box(Box box, Color color)
 {
     float outline_thickness = 2;
     // The screen's y axis points down
@@ -61,7 +64,7 @@ void draw_box(Box box)
     DrawRectanglePro(outline, outline_correction, angle_raylib, BLACK);
     Rectangle rectangle = {float(box.position.x), window_height - float(box.position.y), float(box.width) - 2 * outline_thickness, float(box.height) - 2 * outline_thickness};
     Vector2 correction = {rectangle.width / 2, rectangle.height / 2};
-    DrawRectanglePro(rectangle, correction, angle_raylib, RED);
+    DrawRectanglePro(rectangle, correction, angle_raylib, color);
 }
 
 // MAIN
@@ -133,13 +136,17 @@ int main()
         // Drawing
         BeginDrawing();
         ClearBackground(RAYWHITE);
+        int color_index = 0;
         for (Circle circle : circles)
         {
-            DrawCircle(circle.position.x, window_height - circle.position.y, circle.radius, BLUE);
+            DrawCircle(circle.position.x, window_height - circle.position.y, circle.radius, shape_colors[color_index % shape_colors.size()]);
+            color_index++;
         }
+        color_index = 0;
         for (Box box : boxes)
         {
-            draw_box(box);
+            draw_box(box, shape_colors[color_index % shape_colors.size()]);
+            color_index++;
         }
         EndDrawing();
     }
