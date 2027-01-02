@@ -36,18 +36,18 @@ std::vector<Circle> random_circles(int count)
     return circles;
 }
 
-std::vector<Box> box_pile(int count)
+std::vector<Box> box_pile(int count, double gap)
 {
     std::vector<Box> box_list = {};
     double box_width = 80;
     double box_height = 40;
     double position_x = window_width / 2.0;
-    double position_y = floor_y + box_height / 2;
+    double position_y = floor_y + gap + box_height / 2;
     for (int i = 0; i < count; i++)
     {
         Box box = {{position_x, position_y}, box_width, box_height};
         box_list.push_back(box);
-        position_y = position_y + box_height;
+        position_y = position_y + box_height + gap;
     }
     return box_list;
 }
@@ -78,7 +78,7 @@ int main()
     // Scene setup
     std::vector<Circle> circles = random_circles(0);
     std::vector<Surface> surfaces = {};
-    std::vector<Box> boxes = box_pile(5);
+    std::vector<Box> boxes = box_pile(5, 60);
     Surface floor_surface = {{0, floor_y}, {0, 1}};
     Surface left_wall = {{left_wall_x, 0}, {1, 0}};
     Surface right_wall = {{right_wall_x, 0}, {-1, 0}};
@@ -89,6 +89,11 @@ int main()
 
     while (WindowShouldClose() == false)
     {
+        if (IsKeyPressed(KEY_SPACE))
+        {
+            Box thrown_box = {{50, 100}, 80, 40, {800, 100}};
+            boxes.push_back(thrown_box);
+        }
         for (int subtick = 0; subtick < subticks; subtick++)
         {
             // Simulation step: move everything, then correct the contacts several times

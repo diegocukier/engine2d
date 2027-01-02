@@ -9,7 +9,7 @@
 const double pi = 3.14159265358979;
 const double density = 1;
 const Vec2 gravity = {0, -500};
-double restitution = 0.8;
+double restitution = 0.7;
 double friction = 0.5;
 int contact_iterations = 20;
 
