@@ -43,13 +43,13 @@ So the formula needs to include the rotation, with two new quantities:
 
 Friction is a second impulse, along the surface of contact, against the sliding and in opposite directions on the two boxes. In reality, the normal force and friction act together, all the time. In the simulation, time advances in steps, so each one becomes an impulse, and the normal impulse is calculated first, because friction depends on it: the harder two surfaces are pressed together, the more friction they can have. That is why its limit is `friction * impulse`. Below the limit, friction stops the sliding. Above it, the box keeps sliding, only slower.
 
-The hardest part was making a pile stay up. Three changes made the difference:
+The hardest part was making a pile stay up. Three changes helped, and the first one was decisive:
 
+- **Smaller time steps.** Each frame is divided into 8 steps (`subticks`), so gravity and the contacts take turns more often and leave less error. By itself, this change already kept all the test piles standing for 2 minutes.
 - **Every contact point counts.** With a single point, a resting box tilted to one side and then to the other. Now each corner in contact receives its own impulse, so the rotations cancel out and the box rests flat.
 - **Very slow hits do not bounce.** Even when a box is resting, gravity pulls it down a little at every step, and the program sees this as a very weak hit. With the restitution, each one became a tiny bounce, and the pile never settled. Now a hit slower than about 33 pixels per second, the speed of a fall of only 1 pixel, does not bounce.
-- **Smaller time steps.** Each frame is divided into 8 steps (`subticks`), so gravity and the contacts take turns more often and leave less error.
 
-To measure the last two, I simulated 60 piles of 2, 3 and 5 boxes, with different misalignments, before and after these changes:
+I simulated 60 piles of 2, 3 and 5 boxes, with different misalignments, before and after adding the smaller time steps and the rule for slow hits. Every contact point already counted in both:
 
 | Piles still standing after | 1 min | 2 min | 5 min | 10 min | First fall          |
 |----------------------------|-------|-------|-------|--------|---------------------|
