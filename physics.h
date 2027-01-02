@@ -11,6 +11,7 @@ const double density = 1;
 const Vec2 gravity = {0, -500};
 double restitution = 0.8;
 double friction = 0.5;
+int contact_iterations = 20;
 
 // STRUCTS: shapes, surfaces and the results of contact tests
 struct Circle
@@ -57,37 +58,31 @@ struct Contact
 
 // PHYSICS: calculates quantities, changes nothing
 
-// Circle
 double mass(Circle circle)
 {
     return density * pi * circle.radius * circle.radius;
 }
 
-// Box
 double mass(Box box)
 {
     return density * box.width * box.height;
 }
 
-// Circle
 double inverse_mass(Circle circle)
 {
     return 1 / mass(circle);
 }
 
-// Box
 double inverse_mass(Box box)
 {
     return 1 / mass(box);
 }
 
-// Circle
 Vec2 momentum(Circle circle)
 {
     return circle.velocity * mass(circle);
 }
 
-// Box
 Vec2 momentum(Box box)
 {
     return box.velocity * mass(box);
@@ -120,20 +115,17 @@ Vec2 point_velocity(Box box, Vec2 point)
     return box.velocity + rotation_velocity;
 }
 
-// Circle
 double separating_velocity(Circle circle_1, Circle circle_2, Vec2 normal)
 {
     Vec2 relative_velocity = circle_2.velocity - circle_1.velocity;
     return dot_product(relative_velocity, normal);
 }
 
-// Box
 double separating_velocity(Box box_1, Box box_2, Vec2 contact_point, Vec2 normal)
 {
     return dot_product(point_velocity(box_2, contact_point) - point_velocity(box_1, contact_point), normal);
 }
 
-// Circle
 double impulse(Circle circle_1, Circle circle_2, Vec2 normal, double bounce)
 {
     double velocity_change = -(1 + bounce) * separating_velocity(circle_1, circle_2, normal);
@@ -148,11 +140,16 @@ double impulse(Circle circle, Vec2 normal, double bounce)
     return j;
 }
 
-// Box
+double required_impulse(Box box, Vec2 point, Vec2 normal, double velocity_change)
+{
+    double j = velocity_change / (inverse_mass(box) + rotation_effect(box, point, normal));
+    return j;
+}
+
 double impulse(Box box, Vec2 point, Vec2 normal, double bounce)
 {
-    double j = -(1 + bounce) * dot_product(point_velocity(box, point), normal) /
-               (inverse_mass(box) + rotation_effect(box, point, normal));
+    double velocity_change = -(1 + bounce) * dot_product(point_velocity(box, point), normal);
+    double j = required_impulse(box, point, normal, velocity_change);
     return j;
 }
 
@@ -182,7 +179,6 @@ double friction_impulse(Box box_1, Box box_2, Vec2 point, Vec2 tangent, double j
 
 // CONTACT: finds if shapes touch, where and how deep
 
-// Both
 double overlap(Interval interval_1, Interval interval_2)
 {
     double max_start = std::max(interval_1.start, interval_2.start);
@@ -195,7 +191,6 @@ Vec2 tangent_vector(Vec2 normal)
     return {normal.y, -normal.x};
 }
 
-// Circle
 Vec2 normal_vector(Circle circle_1, Circle circle_2)
 {
     double magnitude = distance(circle_1.position, circle_2.position);
@@ -221,7 +216,6 @@ Contact find_contact(Circle circle_1, Circle circle_2)
     return {true, depth, normal_vector(circle_1, circle_2)};
 }
 
-// Box
 Axes find_axes(Box box)
 {
     Vec2 right = {std::cos(box.angle), std::sin(box.angle)};
@@ -331,14 +325,12 @@ Contact find_contact(Box box_1, Box box_2)
 
 // ACTION: moves and changes the shapes
 
-// Circle
 void move_shape(Circle &circle, double dt)
 {
     circle.velocity = circle.velocity + gravity * dt;
     circle.position = circle.position + circle.velocity * dt;
 }
 
-// Box
 void move_shape(Box &box, double dt)
 {
     box.velocity = box.velocity + gravity * dt;
@@ -346,20 +338,17 @@ void move_shape(Box &box, double dt)
     box.angle = box.angle + box.angular_velocity * dt;
 }
 
-// Circle
 void apply_impulse(Circle &circle, Vec2 direction, double j)
 {
     circle.velocity = circle.velocity + (j / mass(circle)) * direction;
 }
 
-// Box
 void apply_impulse(Box &box, Vec2 point, Vec2 direction, double j)
 {
     box.velocity = box.velocity + j / mass(box) * direction;
     box.angular_velocity = box.angular_velocity + cross_product(point - box.position, direction) * j / moment_of_inertia(box);
 }
 
-// Circle
 void collide_with_surface(Circle &circle, Surface surface)
 {
     Vec2 deepest_point = circle.position - circle.radius * surface.normal;
@@ -376,37 +365,64 @@ void collide_with_surface(Circle &circle, Surface surface)
     }
 }
 
-// Box
 void collide_with_surface(Box &box, Surface surface)
 {
     Vec2 tangent = tangent_vector(surface.normal);
     double max_depth = 0;
-    Vec2 deepest_vertex = {};
+    std::vector<Vec2> vertices_inside_surface = {};
 
     for (Vec2 vertex : find_vertices(box))
     {
         double depth = dot_product(surface.point - vertex, surface.normal);
-        if (depth > max_depth)
+        if (depth > 0)
         {
-            max_depth = depth;
-            deepest_vertex = vertex;
+            vertices_inside_surface.push_back(vertex);
+            if (depth > max_depth)
+            {
+                max_depth = depth;
+            }
         }
     }
     if (max_depth > 0)
     {
-        double normal_velocity = dot_product(point_velocity(box, deepest_vertex), surface.normal);
-        if (normal_velocity < 0)
+        Box initial_box = box;
+        size_t vertices_inside_surface_number = vertices_inside_surface.size();
+        std::vector<double> j_by_corner(vertices_inside_surface_number, 0.0);
+
+        // Normal: each pass gives every corner part of the velocity it still needs
+        for (int iteration = 0; iteration < contact_iterations; iteration++)
         {
-            double j = impulse(box, deepest_vertex, surface.normal, restitution);
-            apply_impulse(box, deepest_vertex, surface.normal, j);
-            double friction_j = friction_impulse(box, deepest_vertex, tangent, j);
-            apply_impulse(box, deepest_vertex, tangent, friction_j);
+            int i = 0;
+            for (Vec2 corner : vertices_inside_surface)
+            {
+                double initial_velocity = dot_product(point_velocity(initial_box, corner), surface.normal);
+                double current_velocity = dot_product(point_velocity(box, corner), surface.normal);
+                double target_velocity = std::max(0.0, -restitution * initial_velocity);
+                double missing_velocity = target_velocity - current_velocity;
+                double j = 0;
+                if (missing_velocity > 0)
+                {
+                    j = required_impulse(initial_box, corner, surface.normal, missing_velocity);
+                    j_by_corner[i] += j;
+                }
+                i++;
+                apply_impulse(box, corner, surface.normal, j / vertices_inside_surface_number);
+            }
+        }
+
+        // Friction: uses the velocities after all the normal impulses
+        Box box_after_j = box;
+        int i = 0;
+        for (Vec2 corner : vertices_inside_surface)
+        {
+            double friction_j = friction_impulse(box_after_j, corner, tangent, j_by_corner[i]);
+            i++;
+            apply_impulse(box, corner, tangent, friction_j / vertices_inside_surface_number);
         }
         box.position = box.position + max_depth * surface.normal;
     }
 }
 
-// Circle
 void collide_shapes(Circle &circle_1, Circle &circle_2)
 {
     Contact contact = find_contact(circle_1, circle_2);
@@ -429,7 +445,6 @@ void collide_shapes(Circle &circle_1, Circle &circle_2)
     }
 }
 
-// Box
 void collide_shapes(Box &box_1, Box &box_2)
 {
     Contact contact = find_contact(box_1, box_2);

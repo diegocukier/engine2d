@@ -36,7 +36,6 @@ void check(std::string test_name, Vec2 actual_value, Vec2 expected_value)
 
 // COLLISIONS: collide copies of two shapes and check a law of physics
 
-// Box
 void check_momentum(std::string test_name, Box box_1, Box box_2)
 {
     Vec2 initial_momentum = momentum(box_1) + momentum(box_2);
@@ -45,7 +44,6 @@ void check_momentum(std::string test_name, Box box_1, Box box_2)
     check(test_name, final_momentum, initial_momentum);
 }
 
-// Circle
 void check_momentum(std::string test_name, Circle circle_1, Circle circle_2)
 {
     Vec2 initial_momentum = momentum(circle_1) + momentum(circle_2);
@@ -54,7 +52,6 @@ void check_momentum(std::string test_name, Circle circle_1, Circle circle_2)
     check(test_name, final_momentum, initial_momentum);
 }
 
-// Box
 void check_bounce(std::string test_name, Box box_1, Box box_2)
 {
     Vec2 contact_point = find_contact_point(box_1, box_2);
@@ -68,7 +65,6 @@ void check_bounce(std::string test_name, Box box_1, Box box_2)
     check(test_name, final_relative_velocity, -restitution * initial_relative_velocity);
 }
 
-// Circle
 void check_bounce(std::string test_name, Circle circle_1, Circle circle_2)
 {
     Vec2 normal = find_contact(circle_1, circle_2).normal;
@@ -78,7 +74,6 @@ void check_bounce(std::string test_name, Circle circle_1, Circle circle_2)
     check(test_name, final_relative_velocity, -restitution * initial_relative_velocity);
 }
 
-// Box
 void check_angular_momentum(std::string test_name, Box box_1, Box box_2)
 {
     Vec2 contact_point = find_contact_point(box_1, box_2);

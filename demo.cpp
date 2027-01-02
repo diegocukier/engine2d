@@ -54,17 +54,17 @@ int main()
     std::vector<Circle> circles = random_circles(0);
     std::vector<Surface> surfaces = {};
     Surface floor_surface = {{0, floor_y}, {0, 1}};
-    surfaces.push_back(floor_surface);
     Surface left_wall = {{left_wall_x, 0}, {1, 0}};
-    surfaces.push_back(left_wall);
     Surface right_wall = {{right_wall_x, 0}, {-1, 0}};
+    surfaces.push_back(floor_surface);
+    surfaces.push_back(left_wall);
     surfaces.push_back(right_wall);
     std::vector<Box> boxes = {};
-    Box box_1 = {{400, 30}, {0, 0}, 400, 60, 0, 0};
+    Box box_1 = {{250, 200}, {100, 0}, 80, 40, 0, 0};
+    Box box_2 = {{550, 300}, {0, 0}, 80, 40, 0.5, 0};
     boxes.push_back(box_1);
-    Box box_2 = {{280, 80}, {200, 0}, 80, 40, 0, 0};
     boxes.push_back(box_2);
-    int iterations = 10;
+    int frame_iterations = 10;
 
     while (WindowShouldClose() == false)
     {
@@ -77,7 +77,7 @@ int main()
         {
             move_shape(circle, dt);
         }
-        for (int iteration = 0; iteration < iterations; iteration++)
+        for (int iteration = 0; iteration < frame_iterations; iteration++)
         {
             for (int index_1 = 0; index_1 < circles.size(); index_1++)
             {
