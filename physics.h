@@ -21,16 +21,16 @@ double min_bounce_velocity = 4 * length(gravity) / 60;
 struct Circle
 {
     Vec2 position = {};
-    Vec2 velocity = {};
     double radius = 0;
+    Vec2 velocity = {};
 };
 
 struct Box
 {
     Vec2 position = {};
-    Vec2 velocity = {};
     double width = 0;
     double height = 0;
+    Vec2 velocity = {};
     double angle = 0;
     double angular_velocity = 0;
 };

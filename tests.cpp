@@ -123,16 +123,16 @@ int main()
     double cross_product_1_2 = cross_product(vector_1, vector_2);
 
     // Head-on collision, without rotation
-    Box head_on_1 = {{100, 100}, {50, 0}, 40, 40, 0, 0};
-    Box head_on_2 = {{140, 100}, {-30, 0}, 40, 40, 0, 0};
+    Box head_on_1 = {{100, 100}, 40, 40, {50, 0}, 0, 0};
+    Box head_on_2 = {{140, 100}, 40, 40, {-30, 0}, 0, 0};
 
     // Collision between rotating boxes
-    Box rotating_1 = {{100, 100}, {60, 10}, 40, 40, 0, 1};
-    Box rotating_2 = {{150, 120}, {-40, 0}, 60, 30, 0, -2};
+    Box rotating_1 = {{100, 100}, 40, 40, {60, 10}, 0, 1};
+    Box rotating_2 = {{150, 120}, 60, 30, {-40, 0}, 0, -2};
 
     // Oblique collision between circles
-    Circle circle_1 = {{100, 100}, {50, 0}, 20};
-    Circle circle_2 = {{125, 110}, {-30, 0}, 10};
+    Circle circle_1 = {{100, 100}, 20, {50, 0},};
+    Circle circle_2 = {{125, 110}, 10, {-30, 0},};
 
     // Vector checks
     check("length", vector_1_length, 5);

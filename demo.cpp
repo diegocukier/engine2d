@@ -27,7 +27,7 @@ std::vector<Circle> random_circles(int count)
         double velocity_y = 0;
         Vec2 velocity = {velocity_x, velocity_y};
         double radius = GetRandomValue(10, 20);
-        Circle circle = {position, velocity, radius};
+        Circle circle = {position, radius, velocity};
         circles.push_back(circle);
     }
     return circles;
@@ -42,7 +42,7 @@ std::vector<Box> box_pile(int count)
     double position_y = floor_y + box_height / 2;
     for (int i = 0; i < count; i++)
     {
-        Box box = {{position_x, position_y}, {}, box_width, box_height};
+        Box box = {{position_x, position_y}, box_width, box_height};
         box_list.push_back(box);
         position_y = position_y + box_height;
     }
