@@ -26,9 +26,15 @@ The impulse follows the same idea as the circles, but now the contact point matt
   <img src="docs/box-rotation-light.svg" width="680" alt="An impulse through the centre of the box does not rotate it, and an impulse to the side does">
 </picture>
 
+What makes a box rotate is the moment (torque): the cross product between the lever arm, from the centre to the contact point, and the force. In a collision, the force acts for a very short time, so the program uses the moment of the impulse, which changes the angular velocity:
+
+`change in angular_velocity = cross_product(lever_arm, impulse) / moment_of_inertia`
+
+If the line of the impulse passes through the centre, the lever arm is parallel to it, the cross product is zero, and the box does not rotate.
+
 So the formula needs to include the rotation, with two new quantities:
 
-- `rotation_effect` is how easily an impulse at that point makes the box rotate. It is zero when the impulse passes through the centre, and grows as it moves away from it, like pushing a door far from the hinge. It is the cross product between the lever arm (from the centre to the contact point) and the direction of the impulse, squared and divided by the moment of inertia.
+- `rotation_effect` is how easily an impulse at that point makes the box rotate. It is zero when the impulse passes through the centre, and grows as it moves away from it, like pushing a door far from the hinge. It is the cross product between the lever arm and the direction of the impulse, squared and divided by the moment of inertia.
 - `total_mobility` is how easily the two boxes change their velocity at the contact point, by moving and by rotating. The higher it is, the smaller the impulse needed.
 
 `total_mobility = 1/mass_1 + rotation_effect_1 + 1/mass_2 + rotation_effect_2`
