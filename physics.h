@@ -146,6 +146,14 @@ double required_impulse(Box box, Vec2 point, Vec2 normal, double velocity_change
     return j;
 }
 
+double required_impulse(Box box_1, Box box_2, Vec2 point, Vec2 normal, double velocity_change)
+{
+    double total_mobility = inverse_mass(box_1) + rotation_effect(box_1, point, normal) +
+                            inverse_mass(box_2) + rotation_effect(box_2, point, normal);
+    double j = velocity_change / total_mobility;
+    return j;
+}
+
 double impulse(Box box, Vec2 point, Vec2 normal, double bounce)
 {
     double velocity_change = -(1 + bounce) * dot_product(point_velocity(box, point), normal);
@@ -153,11 +161,10 @@ double impulse(Box box, Vec2 point, Vec2 normal, double bounce)
     return j;
 }
 
-double impulse(Box box_1, Box box_2, Vec2 contact_point, Vec2 normal, double bounce)
+double impulse(Box box_1, Box box_2, Vec2 point, Vec2 normal, double bounce)
 {
-    double total_mobility = inverse_mass(box_1) + rotation_effect(box_1, contact_point, normal) +
-                            inverse_mass(box_2) + rotation_effect(box_2, contact_point, normal);
-    double j = -(1 + bounce) * separating_velocity(box_1, box_2, contact_point, normal) / total_mobility;
+    double velocity_change = -(1 + bounce) * separating_velocity(box_1, box_2, point, normal);
+    double j = required_impulse(box_1, box_2, point, normal, velocity_change);
     return j;
 }
 
@@ -249,31 +256,29 @@ bool is_inside(Box box, Vec2 point)
     return false;
 }
 
-Vec2 find_contact_point(Box box_1, Box box_2)
+std::vector<Vec2> find_contact_points(Box box_1, Box box_2)
 {
-    Vec2 contact_points_sum = {};
-    int contact_points_number = 0;
+    std::vector<Vec2> contact_points = {};
     for (Vec2 vertex : find_vertices(box_1))
     {
         if (is_inside(box_2, vertex))
         {
-            contact_points_sum = contact_points_sum + vertex;
-            contact_points_number++;
+            contact_points.push_back(vertex);
         }
     }
     for (Vec2 vertex : find_vertices(box_2))
     {
         if (is_inside(box_1, vertex))
         {
-            contact_points_sum = contact_points_sum + vertex;
-            contact_points_number++;
+            contact_points.push_back(vertex);
         }
     }
-    if (contact_points_number == 0)
+    if (contact_points.size() == 0)
     {
-        return (box_1.position + box_2.position) / 2;
+        contact_points.push_back((box_1.position + box_2.position) / 2);
+        return contact_points;
     }
-    return contact_points_sum / contact_points_number;
+    return contact_points;
 }
 
 Interval shadow(Box box, Vec2 axis)
@@ -301,7 +306,7 @@ Contact find_contact(Box box_1, Box box_2)
     Axes axes_1 = find_axes(box_1);
     Axes axes_2 = find_axes(box_2);
     std::vector<Vec2> axes = {axes_1.right, axes_1.up, axes_2.right, axes_2.up};
-    double min_depth = overlap(shadow(box_1, axes[0]), shadow(box_2, axes[0]));
+    double min_depth = INFINITY;
     Vec2 contact_axis = axes[0];
     for (Vec2 axis : axes)
     {
@@ -370,7 +375,6 @@ void collide_with_surface(Box &box, Surface surface)
     Vec2 tangent = tangent_vector(surface.normal);
     double max_depth = 0;
     std::vector<Vec2> vertices_inside_surface = {};
-
     for (Vec2 vertex : find_vertices(box))
     {
         double depth = dot_product(surface.point - vertex, surface.normal);
@@ -386,8 +390,8 @@ void collide_with_surface(Box &box, Surface surface)
     if (max_depth > 0)
     {
         Box initial_box = box;
-        size_t vertices_inside_surface_number = vertices_inside_surface.size();
-        std::vector<double> j_by_corner(vertices_inside_surface_number, 0.0);
+        size_t vertices_inside_surface_amount = vertices_inside_surface.size();
+        std::vector<double> j_by_corner(vertices_inside_surface_amount, 0.0);
 
         // Normal: each pass gives every corner part of the velocity it still needs
         for (int iteration = 0; iteration < contact_iterations; iteration++)
@@ -406,7 +410,7 @@ void collide_with_surface(Box &box, Surface surface)
                     j_by_corner[i] += j;
                 }
                 i++;
-                apply_impulse(box, corner, surface.normal, j / vertices_inside_surface_number);
+                apply_impulse(box, corner, surface.normal, j / vertices_inside_surface_amount);
             }
         }
 
@@ -417,7 +421,7 @@ void collide_with_surface(Box &box, Surface surface)
         {
             double friction_j = friction_impulse(box_after_j, corner, tangent, j_by_corner[i]);
             i++;
-            apply_impulse(box, corner, tangent, friction_j / vertices_inside_surface_number);
+            apply_impulse(box, corner, tangent, friction_j / vertices_inside_surface_amount);
         }
         box.position = box.position + max_depth * surface.normal;
     }
@@ -448,26 +452,55 @@ void collide_shapes(Circle &circle_1, Circle &circle_2)
 void collide_shapes(Box &box_1, Box &box_2)
 {
     Contact contact = find_contact(box_1, box_2);
-
     if (contact.touching)
     {
         // Must come before separating the boxes: it needs them overlapping
-        Vec2 contact_point = find_contact_point(box_1, box_2);
+        std::vector<Vec2> contact_points = find_contact_points(box_1, box_2);
         double inverse_mass_1 = inverse_mass(box_1);
         double inverse_mass_2 = inverse_mass(box_2);
         double inverse_mass_sum = inverse_mass_1 + inverse_mass_2;
+
         box_1.position = box_1.position - ((contact.depth * inverse_mass_1) / inverse_mass_sum) * contact.normal;
         box_2.position = box_2.position + ((contact.depth * inverse_mass_2) / inverse_mass_sum) * contact.normal;
-        if (separating_velocity(box_1, box_2, contact_point, contact.normal) >= 0)
+
+        Box initial_box_1 = box_1;
+        Box initial_box_2 = box_2;
+        size_t contact_points_amount = contact_points.size();
+        std::vector<double> j_by_point(contact_points_amount, 0.0);
+
+        // Normal: each pass gives every point part of the velocity it still needs
+        for (int iteration = 0; iteration < contact_iterations; iteration++)
         {
-            return;
+            int i = 0;
+            for (Vec2 contact_point : contact_points)
+            {
+                double initial_velocity = separating_velocity(initial_box_1, initial_box_2, contact_point, contact.normal);
+                double current_velocity = separating_velocity(box_1, box_2, contact_point, contact.normal);
+                double target_velocity = std::max(0.0, -restitution * initial_velocity);
+                double missing_velocity = target_velocity - current_velocity;
+                double j = 0;
+                if (missing_velocity > 0)
+                {
+                    j = required_impulse(box_1, box_2, contact_point, contact.normal, missing_velocity);
+                    j_by_point[i] += j;
+                }
+                i++;
+                apply_impulse(box_1, contact_point, contact.normal, -j / contact_points_amount);
+                apply_impulse(box_2, contact_point, contact.normal, j / contact_points_amount);
+            }
         }
-        double j = impulse(box_1, box_2, contact_point, contact.normal, restitution);
-        apply_impulse(box_1, contact_point, contact.normal, -j);
-        apply_impulse(box_2, contact_point, contact.normal, j);
-        Vec2 contact_tangent = tangent_vector(contact.normal);
-        double friction_j = friction_impulse(box_1, box_2, contact_point, contact_tangent, j);
-        apply_impulse(box_1, contact_point, contact_tangent, -friction_j);
-        apply_impulse(box_2, contact_point, contact_tangent, friction_j);
+
+        // Friction: uses the velocities after all the normal impulses
+        Box box_1_after_impulse = box_1;
+        Box box_2_after_impulse = box_2;
+        int i = 0;
+        for (Vec2 contact_point : contact_points)
+        {
+            Vec2 contact_tangent = tangent_vector(contact.normal);
+            double friction_j = friction_impulse(box_1_after_impulse, box_2_after_impulse, contact_point, contact_tangent, j_by_point[i]);
+            apply_impulse(box_1, contact_point, contact_tangent, -friction_j / contact_points_amount);
+            apply_impulse(box_2, contact_point, contact_tangent, friction_j / contact_points_amount);
+            i++;
+        }
     }
 }
