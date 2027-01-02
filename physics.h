@@ -13,6 +13,10 @@ double restitution = 0.8;
 double friction = 0.5;
 int contact_iterations = 20;
 
+// Slower contacts do not bounce. Gravity adds about 8.3 to a resting box per
+// frame (gravity / fps, set in demo.cpp); times 4 for safety margin
+double min_bounce_velocity = 4 * length(gravity) / 60;
+
 // STRUCTS: shapes, surfaces and the results of contact tests
 struct Circle
 {
@@ -124,6 +128,15 @@ double separating_velocity(Circle circle_1, Circle circle_2, Vec2 normal)
 double separating_velocity(Box box_1, Box box_2, Vec2 contact_point, Vec2 normal)
 {
     return dot_product(point_velocity(box_2, contact_point) - point_velocity(box_1, contact_point), normal);
+}
+
+double bounce_velocity(double initial_velocity)
+{
+    if (-initial_velocity < min_bounce_velocity)
+    {
+        return 0;
+    }
+    return -restitution * initial_velocity;
 }
 
 double impulse(Circle circle_1, Circle circle_2, Vec2 normal, double bounce)
@@ -401,7 +414,7 @@ void collide_with_surface(Box &box, Surface surface)
             {
                 double initial_velocity = dot_product(point_velocity(initial_box, corner), surface.normal);
                 double current_velocity = dot_product(point_velocity(box, corner), surface.normal);
-                double target_velocity = std::max(0.0, -restitution * initial_velocity);
+                double target_velocity = bounce_velocity(initial_velocity);
                 double missing_velocity = target_velocity - current_velocity;
                 double j = 0;
                 if (missing_velocity > 0)
@@ -476,7 +489,7 @@ void collide_shapes(Box &box_1, Box &box_2)
             {
                 double initial_velocity = separating_velocity(initial_box_1, initial_box_2, contact_point, contact.normal);
                 double current_velocity = separating_velocity(box_1, box_2, contact_point, contact.normal);
-                double target_velocity = std::max(0.0, -restitution * initial_velocity);
+                double target_velocity = bounce_velocity(initial_velocity);
                 double missing_velocity = target_velocity - current_velocity;
                 double j = 0;
                 if (missing_velocity > 0)

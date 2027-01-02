@@ -3,7 +3,9 @@
 
 // WINDOW AND TIME PARAMETERS
 int fps = 60;
-double dt = 1.0 / fps;
+// Physics updates per frame (known as substeps in physics engines)
+int subticks = 8;
+double dt = 1.0 / (fps * subticks);
 int window_width = 800;
 int window_height = 600;
 
@@ -31,14 +33,34 @@ std::vector<Circle> random_circles(int count)
     return circles;
 }
 
+std::vector<Box> box_pile(int count)
+{
+    std::vector<Box> box_list = {};
+    double box_width = 80;
+    double box_height = 40;
+    double position_x = window_width / 2;
+    double position_y = floor_y + box_height / 2;
+    for (int i = 0; i < count; i++)
+    {
+        Box box = {{position_x, position_y}, {}, box_width, box_height};
+        box_list.push_back(box);
+        position_y = position_y + box_height;
+    }
+    return box_list;
+}
+
 // DRAWING FUNCTIONS
 
 void draw_box(Box box)
 {
+    float outline_thickness = 2;
     // The screen's y axis points down
-    Rectangle rectangle = {float(box.position.x), window_height - float(box.position.y), float(box.width), float(box.height)};
-    Vector2 correction = {rectangle.width / 2, rectangle.height / 2};
     float angle_raylib = -box.angle * 180 / pi;
+    Rectangle outline = {float(box.position.x), window_height - float(box.position.y), float(box.width), float(box.height)};
+    Vector2 outline_correction = {outline.width / 2, outline.height / 2};
+    DrawRectanglePro(outline, outline_correction, angle_raylib, BLACK);
+    Rectangle rectangle = {float(box.position.x), window_height - float(box.position.y), float(box.width) - 2 * outline_thickness, float(box.height) - 2 * outline_thickness};
+    Vector2 correction = {rectangle.width / 2, rectangle.height / 2};
     DrawRectanglePro(rectangle, correction, angle_raylib, RED);
 }
 
@@ -53,58 +75,57 @@ int main()
     // Scene setup
     std::vector<Circle> circles = random_circles(0);
     std::vector<Surface> surfaces = {};
+    std::vector<Box> boxes = box_pile(5);
     Surface floor_surface = {{0, floor_y}, {0, 1}};
     Surface left_wall = {{left_wall_x, 0}, {1, 0}};
     Surface right_wall = {{right_wall_x, 0}, {-1, 0}};
     surfaces.push_back(floor_surface);
     surfaces.push_back(left_wall);
     surfaces.push_back(right_wall);
-    std::vector<Box> boxes = {};
-    Box box_1 = {{250, 200}, {100, 0}, 80, 40, 0, 0};
-    Box box_2 = {{550, 300}, {0, 0}, 80, 40, 0.5, 0};
-    boxes.push_back(box_1);
-    boxes.push_back(box_2);
     int frame_iterations = 10;
 
     while (WindowShouldClose() == false)
     {
-        // Simulation step: move everything, then correct the contacts several times
-        for (Box &box : boxes)
+        for (int subtick = 0; subtick < subticks; subtick++)
         {
-            move_shape(box, dt);
-        }
-        for (Circle &circle : circles)
-        {
-            move_shape(circle, dt);
-        }
-        for (int iteration = 0; iteration < frame_iterations; iteration++)
-        {
-            for (int index_1 = 0; index_1 < circles.size(); index_1++)
+            // Simulation step: move everything, then correct the contacts several times
+            for (Box &box : boxes)
             {
-                for (int index_2 = index_1 + 1; index_2 < circles.size(); index_2++)
-                {
-                    collide_shapes(circles[index_1], circles[index_2]);
-                }
-            }
-            for (int index_1 = 0; index_1 < boxes.size(); index_1++)
-            {
-                for (int index_2 = index_1 + 1; index_2 < boxes.size(); index_2++)
-                {
-                    collide_shapes(boxes[index_1], boxes[index_2]);
-                }
+                move_shape(box, dt);
             }
             for (Circle &circle : circles)
             {
-                for (Surface surface : surfaces)
-                {
-                    collide_with_surface(circle, surface);
-                }
+                move_shape(circle, dt);
             }
-            for (Box &box : boxes)
+            for (int iteration = 0; iteration < frame_iterations; iteration++)
             {
-                for (Surface surface : surfaces)
+                for (int index_1 = 0; index_1 < circles.size(); index_1++)
                 {
-                    collide_with_surface(box, surface);
+                    for (int index_2 = index_1 + 1; index_2 < circles.size(); index_2++)
+                    {
+                        collide_shapes(circles[index_1], circles[index_2]);
+                    }
+                }
+                for (int index_1 = 0; index_1 < boxes.size(); index_1++)
+                {
+                    for (int index_2 = index_1 + 1; index_2 < boxes.size(); index_2++)
+                    {
+                        collide_shapes(boxes[index_1], boxes[index_2]);
+                    }
+                }
+                for (Circle &circle : circles)
+                {
+                    for (Surface surface : surfaces)
+                    {
+                        collide_with_surface(circle, surface);
+                    }
+                }
+                for (Box &box : boxes)
+                {
+                    for (Surface surface : surfaces)
+                    {
+                        collide_with_surface(box, surface);
+                    }
                 }
             }
         }
