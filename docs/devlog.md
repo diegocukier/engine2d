@@ -54,3 +54,51 @@
 - An idea I liked: when similar functions have the same structure, writing a new one is simple. The theory stays the same, and what changes is who takes part in it.
 - The boxes still shake, because each contact uses only one point.
 - Next session, the main goal will be to improve the stability, with two contact points and a stack that stays up. After that, I want to focus more on testing the physics.
+
+# Session 7
+02/01/2027 04:15
+- Finished the boxes. They now rest flat without shaking, form a pile that stays up for at least two minutes, and the demo shows it: five boxes fall, form a pile, and a key throws another box at it.
+- Started with the tests, mainly the new physics tests. The Vec2 tests still compare with results calculated by hand, because there the general rules are weaker, and a wrong function could still follow them. In a collision, there are physical quantities that do not depend on how I wrote the functions, so the tests can check general rules: the momentum, the angular momentum and the bounce given by the restitution. Each test checks one rule only, from the outside, without using the function it is testing. They took much longer than expected, more than 2 hours, but they are far stronger than what I had before this session.
+- The tests also compare two Vec2 at once now, instead of axis by axis. Two vectors are equal if, drawn from the same point, their tips coincide, so it is enough to check that the distance between them is smaller than the tolerance.
+- Three changes made the boxes stable. The one that helped the most was the subticks, which is also the idea I liked the most. In reality, gravity and the normal force cancel out all the time. In the simulation they take turns, so the error depends on the size of the step. Claude suggested dividing each frame into smaller steps, but we predicted that a smaller dt alone would put everything in slow motion, because each frame would advance only 1/8 of its time. My solution was to repeat the physics inside the frame, 8 times, until its time is complete, and only then draw. In the limit, with the step going to 0 and the number of subticks to infinity, the simulation would get closer and closer to continuous time.
+- The name comes from CS2, a game I play, and knowing its system helped me to think about this one. They are not the same: in CS2, the subtick records the exact moment of each action between two updates of the server, while here the whole physics is calculated 8 times per frame.
+- The second change was using every contact point. My first impression was that it had helped the most, because it is the one that shows on the screen: it stopped the shaking. Before, a box lying on the floor was pushed at a single corner, so it tilted to one side, then to the other, and never stopped shaking. Now each corner in contact receives its own impulse: the rotations cancel out, and the pushes add up.
+- The third was the function bounce_velocity. With the contact points already there, it was more a finishing touch than a big change: gravity makes a resting box hit the floor very weakly at every step, and the restitution turned it into tiny bounces, so now very slow hits do not bounce.
+- I tested each change separately, with 60 piles of 2, 3 and 5 boxes and a restitution of 0.7:
+
+| Changes used                       | Standing after 10 s | 1 min | 2 min |
+|------------------------------------|---------------------|-------|-------|
+| None                               | 77%                 | 33%   | 33%   |
+| Only contact points                | 100%                | 45%   | 27%   |
+| Only bounce_velocity               | 67%                 | 65%   | 60%   |
+| Contact points and bounce_velocity | 100%                | 42%   | 33%   |
+| Only subticks                      | 100%                | 100%  | 100%  |
+| All three                          | 100%                | 100%  | 100%  |
+
+- By itself, bounce_velocity helped more than I expected, but together with the contact points the difference was small. The test only shows if a pile fell, not if the boxes shake, and that is where the contact points matter most.
+- The most laborious part was the function that collides a box with a surface, which doubled from 28 to 56 lines. It needed many new ideas at once: a list of corners that changes in size, a loop that repeats the correction, and the impulse of each corner saved for the friction. Then I made the same change between two boxes. In theory, two boxes are harder than a box and a surface, because both of them move and rotate. This time it was easier, because the pattern was already there.
+- It was also the most difficult part to understand, mainly because of the velocities. Each corner has four:
+  - initial_velocity: how fast it arrived, before any impulse.
+  - target_velocity: how fast it should leave. It comes from the initial one and the restitution.
+  - current_velocity: how fast it is moving now, in the middle of the calculation. It changes all the time, because pushing one corner also moves the others.
+  - missing_velocity: the target minus the current, which is what still has to be corrected. The function required_impulse turns it into an impulse.
+- At first, a box that fell flat almost did not bounce. I found out why: each corner was calculated as if it hit alone, so part of its impulse went into a rotation that the other corner cancelled, and that part should have become movement. The solution came from the circles, where the program goes through all the contacts 10 times. I saw that the same idea worked for the corners: the function repeats the correction 20 times, and the missing velocity gets smaller each time. To do this, I created required_impulse, which the other impulse functions of the boxes now use too.
+- What helped was the same as in the last session: slowing down. When I get several answers wrong in a row, I start to answer too fast. Before the pause, my last three answers about the design had errors in the concept, such as forgetting to subtract the current velocity. I asked Claude to go back to the beginning and explain the problem again, and two minutes later I described the whole loop correctly. Writing it still took several versions, but the mistakes became smaller, until they were a single wrong variable or the position of a line.
+- In the pile, the second box is the one that moves most. My hypothesis is that it carries the most weight among the boxes that touch another box on both sides. The first one carries more, but it rests on the floor, which does not move. I have not tested it yet.
+- A small change in the restitution changes the falling pile a lot, because each bounce increases the error left by the previous one. With 0.8 the boxes tilt visibly, and with 0.7 they fall almost aligned, so I started to use 0.7. For each value, I tested 11 distances between the boxes:
+
+| Restitution | Typical max tilt | Piles standing |
+|-------------|------------------|----------------|
+| 0           | 0.001°           | 11 of 11       |
+| 0.25        | 0.005°           | 11 of 11       |
+| 0.5         | 0.3°             | 11 of 11       |
+| 0.6         | 0.8°             | 11 of 11       |
+| 0.7         | 2°               | 11 of 11       |
+| 0.75        | 7°               | 11 of 11       |
+| 0.8         | 13°              | 11 of 11       |
+| 0.9         | 214°             | 2 of 11        |
+| 1           | 741°             | 0 of 11        |
+
+- A small trick I will use again: to find the smallest value in a list, start from INFINITY. Any first value is smaller, so there is no special case, and I don't need to work out the largest value it could have.
+- The piles still slide very slowly and fall at some point. An idea for later, used in other engines, is to put a resting box to "sleep" until something hits it.
+- Next session, the main goal will be to start the car, with a spring and a damper.
